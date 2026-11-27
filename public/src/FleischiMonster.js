@@ -694,19 +694,32 @@ export class FleischiMonster {
 
         if (this.leftArm && this.rightArm) {
             this.leftArm.rotation.y = 0;
-            this.rightArm.rotation.y = 0;
             this.leftArm.rotation.z = 0;
-            this.rightArm.rotation.z = 0;
             this.leftArm.rotation.x = -0.30 + armSwing;
-            this.rightArm.rotation.x = -0.30 - armSwing;
-
             this.leftArm.userData.elbowGroup.rotation.x = -0.42 + Math.max(0, armSwing) * 0.45;
-            this.rightArm.userData.elbowGroup.rotation.x = -0.42 + Math.max(0, -armSwing) * 0.45;
+
+            if (this.holdFlashlight) {
+                // Rechter Arm wird fest nach vorne ausgestreckt, um die Taschenlampe realistisch in der Hand zu halten!
+                const torchSweepY = Math.sin(this.twitchTimer * 0.55) * (isChasing ? 0.04 : 0.14);
+                const torchBobX = Math.sin(this.twitchTimer) * (moving ? 0.045 : 0.015);
+                this.rightArm.rotation.x = -0.82 + torchBobX;
+                this.rightArm.rotation.y = torchSweepY;
+                this.rightArm.rotation.z = 0.05;
+                this.rightArm.userData.elbowGroup.rotation.x = -0.75;
+                this.rightArm.userData.elbowGroup.rotation.y = 0;
+                this.rightArm.userData.elbowGroup.rotation.z = 0;
+            } else {
+                this.rightArm.rotation.y = 0;
+                this.rightArm.rotation.z = 0;
+                this.rightArm.rotation.x = -0.30 - armSwing;
+                this.rightArm.userData.elbowGroup.rotation.x = -0.42 + Math.max(0, -armSwing) * 0.45;
+            }
         }
 
         const clawCurl = (Math.sin(this.twitchTimer * 2.2) + 1.0) * 0.22;
         for (const f of this.leftFingers) f.rotation.x = clawCurl;
-        for (const f of this.rightFingers) f.rotation.x = clawCurl;
+        // Wenn Taschenlampe gehalten wird, schließen sich die rechten Finger fest um den Griff!
+        for (const f of this.rightFingers) f.rotation.x = this.holdFlashlight ? 1.05 : clawCurl;
 
         if (this.leftLeg && this.rightLeg) {
             if (moving) {

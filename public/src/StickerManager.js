@@ -10,6 +10,7 @@
 
   const STORAGE_KEY = 'fleischi_stickers_save_v1';
   const GOLD_SPAWN_CHANCE = 0.22;
+  const DIAMOND_SPAWN_CHANCE = 0.015;
   const PICKUP_RADIUS = 1.95;
   const STICKER_HEIGHT_OFFSET = 0.72;
 
@@ -148,14 +149,16 @@
         return {
           normal: parsed.normal || {},
           gold: parsed.gold || {},
+          diamond: parsed.diamond || {},
           playthroughs: typeof parsed.playthroughs === 'number' ? parsed.playthroughs : 1,
           levelsSeen: parsed.levelsSeen || {},
           goldPity: parsed.goldPity || 0,
-          forceGold: !!parsed.forceGold
+          forceGold: !!parsed.forceGold,
+          forceDiamond: !!parsed.forceDiamond
         };
       }
     } catch (e) {}
-    return { normal: {}, gold: {}, playthroughs: 1, levelsSeen: {}, goldPity: 0, forceGold: false };
+    return { normal: {}, gold: {}, diamond: {}, playthroughs: 1, levelsSeen: {}, goldPity: 0, forceGold: false, forceDiamond: false };
   }
 
   function writeSave() {
@@ -178,8 +181,10 @@
   const texturePool = {
     normal: {},
     gold: {},
+    diamond: {},
     glowWhite: null,
     glowGold: null,
+    glowDiamond: null,
     rays: null,
     particleDot: null
   };
@@ -241,8 +246,10 @@
 
   // --- SOUND (Wiederverwendeter AudioContext verhindert Audio-Freeze!) ---
   let sharedAudioCtx = null;
-  function playLegoCollectSound(isGold) {
+  function playLegoCollectSound(tier) {
     try {
+      const isDiamond = tier === 'diamond';
+      const isGold = tier === 'gold' || tier === true;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
@@ -250,37 +257,41 @@
 
       const ctx = sharedAudioCtx;
       const now = ctx.currentTime;
-      const notes = isGold
-        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
-        : [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51];
+      const notes = isDiamond
+        ? [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0, 2349.32, 2959.96, 3520.0]
+        : (isGold
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
+          : [440.0, 554.37, 659.25, 880.0, 1108.73, 1318.51]);
 
+      const stepTime = isDiamond ? 0.068 : 0.08;
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = isGold ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.15, now + idx * 0.08 + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+        osc.type = isDiamond ? 'sine' : (isGold ? 'triangle' : 'sine');
+        osc.frequency.setValueAtTime(freq, now + idx * stepTime);
+        gain.gain.setValueAtTime(0.001, now + idx * stepTime);
+        gain.gain.exponentialRampToValueAtTime(isDiamond ? 0.17 : 0.15, now + idx * stepTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * stepTime + (isDiamond ? 0.65 : 0.45));
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + idx * 0.08);
-        osc.stop(now + idx * 0.08 + 0.5);
+        osc.start(now + idx * stepTime);
+        osc.stop(now + idx * stepTime + (isDiamond ? 0.7 : 0.5));
       });
 
-      const finalTime = now + 1.2;
-      [1046.5, 1567.98, 2093.0].forEach(freq => {
+      const finalTime = now + (isDiamond ? 1.05 : 1.2);
+      const chord = isDiamond ? [1174.66, 1760.0, 2349.32, 3520.0] : [1046.5, 1567.98, 2093.0];
+      chord.forEach(freq => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
+        osc.type = isDiamond ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(freq, finalTime);
         gain.gain.setValueAtTime(0.001, finalTime);
         gain.gain.exponentialRampToValueAtTime(0.18, finalTime + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, finalTime + 0.75);
+        gain.gain.exponentialRampToValueAtTime(0.0001, finalTime + (isDiamond ? 1.15 : 0.75));
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(finalTime);
-        osc.stop(finalTime + 0.8);
+        osc.stop(finalTime + (isDiamond ? 1.2 : 0.8));
       });
     } catch (e) {}
   }
@@ -332,8 +343,10 @@
     return tex;
   }
 
-  function drawStickerCanvas(img, isGold) {
+  function drawStickerCanvas(img, tier) {
     const THREE = window.THREE;
+    const isDiamond = tier === 'diamond';
+    const isGold = tier === 'gold' || tier === true;
     const canvas = document.createElement('canvas');
     canvas.dataset.fnsInternal = '1';
     canvas.width = 256;
@@ -342,7 +355,38 @@
 
     ctx.drawImage(img, 0, 0, 256, 256);
 
-    if (isGold) {
+    if (isDiamond) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      const diaGrad = ctx.createLinearGradient(0, 0, 256, 256);
+      diaGrad.addColorStop(0.0, '#aef9ff');
+      diaGrad.addColorStop(0.32, '#4ce8ff');
+      diaGrad.addColorStop(0.65, '#d8f4ff');
+      diaGrad.addColorStop(1.0, '#6bb8ff');
+      ctx.fillStyle = diaGrad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.globalCompositeOperation = 'screen';
+      const sheen = ctx.createLinearGradient(0, 0, 256, 256);
+      sheen.addColorStop(0.0, 'rgba(180, 252, 255, 0.32)');
+      sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.55)');
+      sheen.addColorStop(0.55, 'rgba(120, 225, 255, 0.18)');
+      sheen.addColorStop(1.0, 'rgba(150, 190, 255, 0.38)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 90); ctx.lineTo(140, 0);
+      ctx.moveTo(75, 256); ctx.lineTo(256, 95);
+      ctx.moveTo(165, 256); ctx.lineTo(256, 175);
+      ctx.stroke();
+
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(img, 0, 0, 256, 256);
+      ctx.restore();
+    } else if (isGold) {
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';
       const goldGrad = ctx.createLinearGradient(0, 0, 256, 256);
@@ -368,8 +412,9 @@
     return tex;
   }
 
-  function getOrLoadStickerTexture(def, isGold, cb) {
-    const bank = isGold ? texturePool.gold : texturePool.normal;
+  function getOrLoadStickerTexture(def, tier, cb) {
+    const key = tier === 'diamond' ? 'diamond' : ((tier === 'gold' || tier === true) ? 'gold' : 'normal');
+    const bank = texturePool[key];
     if (bank[def.id]) {
       cb(bank[def.id]);
       return;
@@ -378,8 +423,9 @@
     img.crossOrigin = 'anonymous';
     img.onload = function () {
       if (!window.THREE) return;
-      texturePool.normal[def.id] = drawStickerCanvas(img, false);
-      texturePool.gold[def.id] = drawStickerCanvas(img, true);
+      texturePool.normal[def.id] = drawStickerCanvas(img, 'normal');
+      texturePool.gold[def.id] = drawStickerCanvas(img, 'gold');
+      texturePool.diamond[def.id] = drawStickerCanvas(img, 'diamond');
       cb(bank[def.id]);
     };
     img.onerror = function () {
@@ -412,6 +458,7 @@
 
     texturePool.glowWhite = createGlowTexture('rgba(255, 255, 255, 0.78)', 'rgba(180, 215, 255, 0.22)');
     texturePool.glowGold = createGlowTexture('rgba(255, 225, 50, 0.95)', 'rgba(255, 165, 0, 0.45)');
+    texturePool.glowDiamond = createGlowTexture('rgba(165, 250, 255, 0.98)', 'rgba(55, 195, 255, 0.55)');
     texturePool.rays = createRaysTexture();
     texturePool.particleDot = createGlowTexture('rgba(255, 255, 255, 1.0)', 'rgba(255, 240, 150, 0.5)');
 
@@ -781,9 +828,12 @@
   }
 
   // --- CREATE 3D STICKER MESH (ZERO POINTLIGHT = KEIN SHADER-STALL BEIM SPAWNEN/ENTFERNEN!) ---
-  function createStickerInstance(scene, def, isGold, pos, raftData) {
+  function createStickerInstance(scene, def, tierInput, pos, raftData) {
     const THREE = window.THREE;
     if (!THREE || !scene) return;
+    const tier = tierInput === 'diamond' ? 'diamond' : ((tierInput === 'gold' || tierInput === true) ? 'gold' : 'normal');
+    const isDiamond = tier === 'diamond';
+    const isGold = tier === 'gold';
     initSharedResources();
 
     const group = new THREE.Group();
@@ -803,7 +853,7 @@
     }
 
     const mat = new THREE.MeshBasicMaterial({
-      color: isGold ? 0xffe680 : 0xffffff,
+      color: isDiamond ? 0xc8fbff : (isGold ? 0xffe680 : 0xffffff),
       side: THREE.FrontSide,
       transparent: true
     });
@@ -832,49 +882,49 @@
     group.add(whiteMesh);
 
     const glowMat = new THREE.SpriteMaterial({
-      map: isGold ? texturePool.glowGold : texturePool.glowWhite,
+      map: isDiamond ? texturePool.glowDiamond : (isGold ? texturePool.glowGold : texturePool.glowWhite),
       transparent: true,
-      opacity: isGold ? 0.92 : 0.48,
+      opacity: isDiamond ? 0.98 : (isGold ? 0.92 : 0.48),
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     const glowSprite = new THREE.Sprite(glowMat);
-    glowSprite.scale.set(2.3, 2.3, 1);
+    glowSprite.scale.set(isDiamond ? 2.85 : 2.3, isDiamond ? 2.85 : 2.3, 1);
     glowSprite.userData.isStickerPart = true;
     group.add(glowSprite);
 
     const raysMat1 = new THREE.SpriteMaterial({
       map: texturePool.rays,
       transparent: true,
-      opacity: isGold ? 0.45 : 0.0,
-      color: isGold ? 0xffd700 : 0xffffff,
+      opacity: isDiamond ? 0.68 : (isGold ? 0.45 : 0.0),
+      color: isDiamond ? 0x6ef6ff : (isGold ? 0xffd700 : 0xffffff),
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     const raysSprite1 = new THREE.Sprite(raysMat1);
-    raysSprite1.scale.set(2.8, 2.8, 1);
+    raysSprite1.scale.set(isDiamond ? 3.2 : 2.8, isDiamond ? 3.2 : 2.8, 1);
     raysSprite1.userData.isStickerPart = true;
     group.add(raysSprite1);
 
     const raysMat2 = new THREE.SpriteMaterial({
       map: texturePool.rays,
       transparent: true,
-      opacity: 0.0,
+      opacity: isDiamond ? 0.48 : 0.0,
+      color: isDiamond ? 0xb8f8ff : 0xffffff,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     const raysSprite2 = new THREE.Sprite(raysMat2);
-    raysSprite2.scale.set(3.3, 3.3, 1);
+    raysSprite2.scale.set(isDiamond ? 3.7 : 3.3, isDiamond ? 3.7 : 3.3, 1);
     raysSprite2.userData.isStickerPart = true;
     group.add(raysSprite2);
 
-    // 1 einziges THREE.Points-Objekt für alle Glitzer-Partikel (extrem schnell!)
     const pointsMat = new THREE.PointsMaterial({
       map: texturePool.particleDot,
-      color: isGold ? 0xffd700 : 0xffffff,
-      size: 0.22,
+      color: isDiamond ? 0x8ef9ff : (isGold ? 0xffd700 : 0xffffff),
+      size: isDiamond ? 0.28 : 0.22,
       transparent: true,
-      opacity: isGold ? 0.88 : 0.0,
+      opacity: isDiamond ? 0.96 : (isGold ? 0.88 : 0.0),
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
@@ -882,7 +932,7 @@
     pointsRing.userData.isStickerPart = true;
     group.add(pointsRing);
 
-    getOrLoadStickerTexture(def, isGold, tex => {
+    getOrLoadStickerTexture(def, tier, tex => {
       mat.map = tex;
       mat.needsUpdate = true;
     });
@@ -891,7 +941,9 @@
 
     activeSpawns.push({
       def,
+      tier,
       isGold,
+      isDiamond,
       group,
       whiteOverlayMat,
       glowSprite,
@@ -940,22 +992,34 @@
 
     const hasNormal = !!saveState.normal[def.id];
     const hasGold = !!saveState.gold[def.id];
+    const hasDiamond = !!(saveState.diamond && saveState.diamond[def.id]);
+    const isMats = (diffCfg.id === 'mats');
 
-    // 1. Normaler Sticker fehlt noch:
-    //    In Fleischrooms & Mega Labyrinth IMMER spawnen, in anderen Leveln zufällig!
+    if (saveState.forceDiamond && !hasDiamond) {
+      return { tier: 'diamond', isGold: false, isDiamond: true };
+    }
+
+    // Extrem seltener Diamond-Sticker (KEIN Pity-Timer! ~1.5% nach Gold, ~0.5% davor)
+    if (hasNormal && !hasDiamond && secondRun) {
+      const diamondChance = hasGold
+        ? (isMilan ? 0.025 : (isMats ? 0.008 : DIAMOND_SPAWN_CHANCE))
+        : (isMilan ? 0.010 : 0.005);
+      if (Math.random() < diamondChance) {
+        return { tier: 'diamond', isGold: false, isDiamond: true };
+      }
+    }
+
     if (!hasNormal) {
       if (isAlwaysNormalLevel || saveState.forceGold) {
-        return { isGold: false };
+        return { tier: 'normal', isGold: false, isDiamond: false };
       }
       const normalChance = isMilan ? 0.58 : 0.45;
       if (Math.random() < normalChance) {
-        return { isGold: false };
+        return { tier: 'normal', isGold: false, isDiamond: false };
       }
       return null;
     }
 
-    // 2. Normaler Sticker ist schon gesammelt, Gold fehlt noch:
-    //    KEIN automatischer Garantie-Spawn! Man braucht in jedem Level Glück (auf Milan höhere Chance: 48%)!
     if (hasNormal && !hasGold && secondRun) {
       const goldChance = isMilan ? 0.48 : (diffCfg.goldChance || 0.24);
       const pityMax = isMilan ? 3 : (diffCfg.goldPityMax || 5);
@@ -963,7 +1027,7 @@
       if (saveState.forceGold || (saveState.goldPity || 0) >= pityMax || Math.random() < goldChance) {
         saveState.goldPity = 0;
         writeSave();
-        return { isGold: true };
+        return { tier: 'gold', isGold: true, isDiamond: false };
       } else {
         saveState.goldPity = (saveState.goldPity || 0) + 1;
         writeSave();
@@ -983,16 +1047,16 @@
       if (cam) cam.getWorldPosition(camPos);
       const raftData = findMidRaftInBoilerLevel(inst, scene, camPos);
       if (raftData) {
-        createStickerInstance(scene, def, mode.isGold, null, raftData);
+        createStickerInstance(scene, def, mode.tier || (mode.isDiamond ? 'diamond' : (mode.isGold ? 'gold' : 'normal')), null, raftData);
         return true;
       } else {
         const spots = computeLocationsForStrategy('school_middle', inst, scene, cam);
-        spots.forEach(pt => createStickerInstance(scene, def, mode.isGold, pt, null));
+        spots.forEach(pt => createStickerInstance(scene, def, mode.tier || (mode.isDiamond ? 'diamond' : (mode.isGold ? 'gold' : 'normal')), pt, null));
         return spots.length > 0;
       }
     } else {
       const spots = computeLocationsForStrategy(def.strategy, inst, scene, cam);
-      spots.forEach(pt => createStickerInstance(scene, def, mode.isGold, pt, null));
+      spots.forEach(pt => createStickerInstance(scene, def, mode.tier || (mode.isDiamond ? 'diamond' : (mode.isGold ? 'gold' : 'normal')), pt, null));
       return spots.length > 0;
     }
   }
@@ -1054,11 +1118,15 @@
     targetSpawn.spinSpeed = 3.8;
 
     const def = targetSpawn.def;
-    const isGold = targetSpawn.isGold;
+    const tier = targetSpawn.tier || (targetSpawn.isDiamond ? 'diamond' : (targetSpawn.isGold ? 'gold' : 'normal'));
 
     collectedInCurrentRun[def.id] = true;
     window.__fnsRunStickers = (window.__fnsRunStickers || 0) + 1;
-    if (isGold) {
+    if (!saveState.diamond) saveState.diamond = {};
+    if (tier === 'diamond') {
+      saveState.diamond[def.id] = true;
+      saveState.normal[def.id] = true;
+    } else if (tier === 'gold') {
       saveState.gold[def.id] = true;
     } else {
       saveState.normal[def.id] = true;
@@ -1078,8 +1146,8 @@
       }
     }
 
-    playLegoCollectSound(isGold);
-    showStickerToast(def, isGold);
+    playLegoCollectSound(tier);
+    showStickerToast(def, tier);
     updateStickerMenuUI();
   }
 
@@ -1156,13 +1224,13 @@
 
       ctx.beginPath();
       ctx.arc(0, 0, 5 + pulse * 4, 0, Math.PI * 2);
-      ctx.strokeStyle = s.isGold ? `rgba(255, 215, 0, ${pulse})` : `rgba(255, 234, 0, ${pulse})`;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = s.isDiamond ? `rgba(110, 246, 255, ${pulse})` : (s.isGold ? `rgba(255, 215, 0, ${pulse})` : `rgba(255, 234, 0, ${pulse})`);
+      ctx.lineWidth = s.isDiamond ? 2.6 : 2;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
-      ctx.fillStyle = s.isGold ? '#ffd700' : '#00ffcc';
+      ctx.arc(0, 0, s.isDiamond ? 5 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = s.isDiamond ? '#8efaff' : (s.isGold ? '#ffd700' : '#00ffcc');
       ctx.fill();
 
       ctx.font = 'bold 9px Courier New, monospace';
@@ -1223,7 +1291,7 @@
         dirXZ.y = 0;
         if (dirXZ.lengthSq() > 0.01) dirXZ.normalize();
         const pt = playerPos.clone().addScaledVector(dirXZ, 2.8);
-        createStickerInstance(scene, stairDef, mode.isGold, {
+        createStickerInstance(scene, stairDef, mode.tier || (mode.isDiamond ? 'diamond' : (mode.isGold ? 'gold' : 'normal')), {
           x: pt.x,
           y: playerPos.y - 0.15,
           z: pt.z
@@ -1314,7 +1382,13 @@
           s.group.position.y = s.baseY + Math.sin(now * 0.003) * 0.09;
         }
 
-        if (s.isGold && s.pointsRing) {
+        if (s.isDiamond && s.pointsRing) {
+          s.raysMat1.rotation += dt * 1.4;
+          s.raysMat2.rotation -= dt * 1.1;
+          s.pointsRing.rotation.y += dt * 3.4;
+          s.pointsRing.rotation.x = Math.sin(now * 0.0025) * 0.35;
+          s.glowMat.opacity = 0.78 + Math.sin(now * 0.008) * 0.22;
+        } else if (s.isGold && s.pointsRing) {
           s.raysMat1.rotation += dt * 0.9;
           s.pointsRing.rotation.y += dt * 2.2;
         }
@@ -1421,25 +1495,31 @@
   }
 
   // --- TOAST & MENU UI ---
-  function showStickerToast(def, isGold) {
+  function showStickerToast(def, tierInput) {
+    const isDiamond = tierInput === 'diamond';
+    const isGold = tierInput === 'gold' || tierInput === true;
     let toast = document.getElementById('fns-sticker-toast');
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'fns-sticker-toast';
       document.body.appendChild(toast);
     }
-    toast.className = isGold ? 'fns-toast-gold show' : 'fns-toast-normal show';
+    toast.className = isDiamond ? 'fns-toast-diamond show' : (isGold ? 'fns-toast-gold show' : 'fns-toast-normal show');
+    const imgCls = isDiamond ? 'fns-diamond-img' : (isGold ? 'fns-gold-img' : '');
+    const titleText = isDiamond
+      ? '[ DIAMANT-STICKER ERFASST — EXTREM SELTEN ]'
+      : (isGold ? '[ GOLD-STICKER ERFASST ]' : '[ STICKER EINGESAMMELT ]');
     toast.innerHTML = `
       <div class="fns-toast-thumb">
-        <img src="${def.file}" alt="${def.name}" class="${isGold ? 'fns-gold-img' : ''}" />
+        <img src="${def.file}" alt="${def.name}" class="${imgCls}" />
       </div>
       <div class="fns-toast-body">
-        <div class="fns-toast-title">${isGold ? '[ GOLD-STICKER ERFASST ]' : '[ STICKER EINGESAMMELT ]'}</div>
+        <div class="fns-toast-title">${titleText}</div>
         <div class="fns-toast-sub">SEKTOR: ${def.levelName.toUpperCase()}</div>
       </div>
     `;
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => toast.classList.remove('show'), 4400);
+    toast._t = setTimeout(() => toast.classList.remove('show'), isDiamond ? 6500 : 4400);
   }
 
   function injectStyles() {
@@ -1537,6 +1617,27 @@
         border-color: #ffd700;
         box-shadow: inset 0 0 18px rgba(255, 215, 0, 0.16);
       }
+      .fns-sticker-card.diamond-unlocked {
+        border-color: #6ef6ff;
+        box-shadow: inset 0 0 24px rgba(100, 242, 255, 0.24), 0 0 14px rgba(80, 220, 255, 0.22);
+      }
+      .fns-diamond-badge {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        background: rgba(6, 22, 28, 0.96);
+        border: 1px solid #6ef6ff;
+        color: #8efaff;
+        font-size: 0.62rem;
+        font-weight: 700;
+        padding: 1px 6px;
+        cursor: pointer;
+        user-select: none;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
       .fns-card-index {
         position: absolute;
         top: 5px;
@@ -1586,6 +1687,9 @@
       .fns-gold-img {
         filter: brightness(0.82) sepia(1) hue-rotate(5deg) saturate(5.8) contrast(1.18) drop-shadow(0 0 10px rgba(255, 215, 0, 0.7)) !important;
       }
+      .fns-diamond-img {
+        filter: brightness(1.12) sepia(1) hue-rotate(152deg) saturate(3.8) contrast(1.22) drop-shadow(0 0 12px rgba(110, 246, 255, 0.88)) !important;
+      }
       .fns-sticker-loc {
         font-size: 0.68rem;
         color: #9a9a9a;
@@ -1618,6 +1722,13 @@
       #fns-sticker-toast.fns-toast-gold {
         border-color: #ffd700;
         box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+      }
+      #fns-sticker-toast.fns-toast-diamond {
+        border-color: #6ef6ff;
+        box-shadow: 0 0 32px rgba(100, 244, 255, 0.55);
+      }
+      #fns-sticker-toast.fns-toast-diamond .fns-toast-title {
+        color: #8efaff;
       }
       #fns-sticker-toast.show {
         transform: translateX(0);
@@ -1683,14 +1794,16 @@
 
     const normalCount = STICKER_DEFS.filter(d => saveState.normal[d.id]).length;
     const goldCount = STICKER_DEFS.filter(d => saveState.gold[d.id]).length;
-    const secondRun = isSecondPlaythrough();
+    const diamondCount = STICKER_DEFS.filter(d => saveState.diamond && saveState.diamond[d.id]).length;
+    const diaSvg = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" style="vertical-align:-1px;"><polygon points="8,1 15,6 8,15 1,6" stroke="#6ef6ff" stroke-width="1.5" fill="rgba(110,246,255,0.28)"/><polyline points="1,6 15,6" stroke="#8efaff" stroke-width="1"/></svg>';
+    const goldSvg = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" style="vertical-align:-1px;"><polygon points="8,1.2 10.2,5.6 15,6.3 11.5,9.7 12.3,14.5 8,12.2 3.7,14.5 4.5,9.7 1,6.3 5.8,5.6" fill="#ffd700"/></svg>';
 
     const stats = view.querySelector('.fns-sticker-stats');
     if (stats) {
-      const diffCfg = (window.DifficultyManager && window.DifficultyManager.getConfig) ? window.DifficultyManager.getConfig() : { name: 'PRAETI', goldChance: 0.22 };
       stats.innerHTML = `
         <span>${normalCount} / 12</span>
-        <span style="color:#ffd700;">★ ${goldCount} / 12</span>
+        <span style="color:#ffd700; display:inline-flex; align-items:center; gap:4px;">${goldSvg} ${goldCount} / 12</span>
+        <span style="color:#6ef6ff; display:inline-flex; align-items:center; gap:4px;">${diaSvg} ${diamondCount} / 12</span>
       `;
     }
 
@@ -1701,17 +1814,35 @@
     STICKER_DEFS.forEach((def, idx) => {
       const hasNormal = !!saveState.normal[def.id];
       const hasGold = !!saveState.gold[def.id];
-      const unlocked = hasNormal || hasGold;
-      let showGold = hasGold;
+      const hasDiamond = !!(saveState.diamond && saveState.diamond[def.id]);
+      const unlocked = hasNormal || hasGold || hasDiamond;
+
+      const availableModes = [];
+      if (hasDiamond) availableModes.push('diamond');
+      if (hasGold) availableModes.push('gold');
+      if (unlocked) availableModes.push('normal');
+      let modeIdx = 0;
+
+      const curMode = availableModes[0] || 'normal';
+      const tierClass = hasDiamond ? 'diamond-unlocked' : (hasGold ? 'gold-unlocked' : '');
+      const initImgClass = curMode === 'diamond' ? 'fns-diamond-img' : (curMode === 'gold' ? 'fns-gold-img' : '');
 
       const card = document.createElement('div');
-      card.className = `fns-sticker-card ${unlocked ? 'unlocked' : 'locked'} ${hasGold ? 'gold-unlocked' : ''}`;
+      card.className = `fns-sticker-card ${unlocked ? 'unlocked' : 'locked'} ${tierClass}`;
       card.tabIndex = 0;
+
+      let badgeHtml = '';
+      if (curMode === 'diamond') {
+        badgeHtml = `<div class="fns-diamond-badge" title="Ansicht umschalten">${diaSvg} DIAMANT</div>`;
+      } else if (curMode === 'gold') {
+        badgeHtml = `<div class="fns-gold-badge" title="Ansicht umschalten">${goldSvg} GOLD</div>`;
+      }
+
       card.innerHTML = `
         <span class="fns-card-index">#${String(idx + 1).padStart(2, '0')}</span>
-        ${hasGold ? '<div class="fns-gold-badge" title="Gold-Filter umschalten">★ GOLD</div>' : ''}
+        ${badgeHtml}
         <div class="fns-sticker-img-wrap">
-          <img src="${def.file}" alt="${unlocked ? def.levelName : '???'}" class="${showGold ? 'fns-gold-img' : ''}" />
+          <img src="${def.file}" alt="${unlocked ? def.levelName : '???'}" class="${initImgClass}" />
         </div>
         <div class="fns-sticker-loc">${def.isEighthSticker ? (unlocked ? def.name : "???") : def.levelName}</div>
       `;
@@ -1725,18 +1856,33 @@
         };
       }
 
-      if (hasGold) {
-        const badge = card.querySelector('.fns-gold-badge');
-        const toggleGold = () => {
-          showGold = !showGold;
-          imgEl.classList.toggle('fns-gold-img', showGold);
-          badge.textContent = showGold ? '★ GOLD' : 'NORMAL';
+      if (availableModes.length > 1) {
+        const badge = card.querySelector('.fns-diamond-badge, .fns-gold-badge');
+        const cycleMode = () => {
+          modeIdx = (modeIdx + 1) % availableModes.length;
+          const m = availableModes[modeIdx];
+          imgEl.classList.toggle('fns-diamond-img', m === 'diamond');
+          imgEl.classList.toggle('fns-gold-img', m === 'gold');
+          if (badge) {
+            if (m === 'diamond') {
+              badge.className = 'fns-diamond-badge';
+              badge.innerHTML = `${diaSvg} DIAMANT`;
+            } else if (m === 'gold') {
+              badge.className = 'fns-gold-badge';
+              badge.innerHTML = `${goldSvg} GOLD`;
+            } else {
+              badge.className = 'fns-gold-badge';
+              badge.textContent = 'NORMAL';
+            }
+          }
         };
-        badge.addEventListener('click', e => {
-          e.stopPropagation();
-          toggleGold();
-        });
-        card.addEventListener('click', toggleGold);
+        if (badge) {
+          badge.addEventListener('click', e => {
+            e.stopPropagation();
+            cycleMode();
+          });
+        }
+        card.addEventListener('click', cycleMode);
       }
 
       grid.appendChild(card);
@@ -1857,10 +2003,12 @@
   function resetAllStickers() {
     saveState.normal = {};
     saveState.gold = {};
+    saveState.diamond = {};
     saveState.playthroughs = 1;
     saveState.levelsSeen = {};
     saveState.goldPity = 0;
     saveState.forceGold = false;
+    saveState.forceDiamond = false;
     collectedInCurrentRun = {};
     dynamicStairPlaced = false;
     writeSave();
@@ -1888,6 +2036,25 @@
       spawnForActiveLevel(activeLevelKey, activeLevelInstance);
     }
     return 'Gold-Modus aktiviert!';
+  };
+
+  window.unlockDiamondMode = function () {
+    saveState.playthroughs = 2;
+    saveState.forceDiamond = true;
+    STICKER_DEFS.forEach(d => {
+      if (!d.isEighthSticker) {
+        saveState.normal[d.id] = true;
+        saveState.gold[d.id] = true;
+      }
+    });
+    collectedInCurrentRun = {};
+    dynamicStairPlaced = false;
+    writeSave();
+    updateStickerMenuUI();
+    if (activeLevelKey) {
+      spawnForActiveLevel(activeLevelKey, activeLevelInstance);
+    }
+    return 'Diamant-Modus aktiviert!';
   };
 
   window.tpToSticker = function () {
@@ -1933,6 +2100,7 @@
     clear: clearActiveSpawns,
     reset: resetAllStickers,
     unlockGoldMode: window.unlockGoldMode,
+    unlockDiamondMode: window.unlockDiamondMode,
     tpToSticker: window.tpToSticker
   };
 

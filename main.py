@@ -1,6 +1,7 @@
 import http.server
 import json
 import os
+import shutil
 import socketserver
 import subprocess
 import sys
@@ -369,8 +370,16 @@ def launch_app():
     bust = int(time.time())
     url = f"http://127.0.0.1:{PORT}/index.html?v={bust}"
     if sys.platform.startswith("linux"):
+        browser = (
+            shutil.which("chromium")
+            or shutil.which("chromium-browser")
+            or ("/snap/bin/chromium" if os.path.exists("/snap/bin/chromium") else None)
+            or shutil.which("google-chrome")
+        )
+        if not browser:
+            raise FileNotFoundError("Kein Chromium oder Chrome gefunden.")
         subprocess.run([
-            "chromium-browser",
+            browser,
             f"--app={url}",
             "--start-fullscreen",
             "--no-first-run",

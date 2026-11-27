@@ -72,85 +72,138 @@ export class MultiFloorLabyrinthManager {
         canvas.height = 1024;
         const ctx = canvas.getContext('2d');
 
+        // Einheitlicher Viktorianischer Haunted-Mansion-Look (keine verwirrenden 3 grellen Etagenfarben!)
         const palettes = {
-            '-1': { bg: '#260d0b', stripe: '#38120e', wainscot: '#1a0806', panel: '#120504', trim: '#6e2816', gold: '#b86b28' },
-            '0':  { bg: '#2e2110', stripe: '#3d2c15', wainscot: '#1f1308', panel: '#140c05', trim: '#755120', gold: '#c99b3b' },
-            '1':  { bg: '#112622', stripe: '#173630', wainscot: '#0b1a17', panel: '#071210', trim: '#296658', gold: '#78b89a' }
+            '-1': { bg: '#190f11', stripe: '#231417', motif: 'rgba(148, 108, 62, 0.18)', wainscot: '#160b07', panel: '#0e0603', trim: '#52321b', gold: '#b98f40' },
+            '0':  { bg: '#211114', stripe: '#2d161b', motif: 'rgba(168, 122, 66, 0.20)', wainscot: '#190c07', panel: '#100704', trim: '#5e391e', gold: '#c99d45' },
+            '1':  { bg: '#1a1417', stripe: '#251c21', motif: 'rgba(155, 118, 72, 0.18)', wainscot: '#170c07', panel: '#0f0603', trim: '#56351d', gold: '#be9546' }
         };
         const pal = palettes[theme] || palettes['0'];
 
-        // Oberer Tapetenbereich (y = 0 bis 680)
         ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, 1024, 1024);
 
-        // Edle Damast-Tapetenstreifen & Rauten-Ornamente
+        // Barocke Seiden-Damasttapete mit feinen Gold-Nadelstreifen & Fleur-de-Lis-Ornamenten
         for (let x = 0; x < 1024; x += 64) {
             ctx.fillStyle = (x / 64) % 2 === 0 ? pal.stripe : pal.bg;
-            ctx.fillRect(x, 0, 32, 680);
+            ctx.fillRect(x, 0, 32, 668);
 
-            ctx.strokeStyle = 'rgba(255, 215, 140, 0.10)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(205, 160, 82, 0.14)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(x + 16, 0);
-            ctx.lineTo(x + 16, 680);
+            ctx.moveTo(x + 3, 44); ctx.lineTo(x + 3, 668);
+            ctx.moveTo(x + 29, 44); ctx.lineTo(x + 29, 668);
             ctx.stroke();
 
-            for (let y = 56; y < 650; y += 80) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            for (let y = 84; y < 650; y += 92) {
+                const cx = x + 16;
+                ctx.fillStyle = pal.motif;
                 ctx.beginPath();
-                ctx.moveTo(x + 16, y - 18);
-                ctx.lineTo(x + 30, y);
-                ctx.lineTo(x + 16, y + 18);
-                ctx.lineTo(x + 2, y);
-                ctx.closePath();
+                ctx.moveTo(cx, y - 26);
+                ctx.quadraticCurveTo(cx + 19, y - 6, cx + 11, y + 6);
+                ctx.quadraticCurveTo(cx + 4, y + 19, cx, y + 26);
+                ctx.quadraticCurveTo(cx - 4, y + 19, cx - 11, y + 6);
+                ctx.quadraticCurveTo(cx - 19, y - 6, cx, y - 26);
                 ctx.fill();
+
+                ctx.strokeStyle = 'rgba(220, 175, 95, 0.14)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(cx, y, 7, 0, Math.PI * 2);
+                ctx.stroke();
             }
         }
 
-        // Obere Decken-Stuckleiste (Crown Molding)
-        ctx.fillStyle = '#0e0704';
-        ctx.fillRect(0, 0, 1024, 34);
-        ctx.fillStyle = pal.trim;
-        ctx.fillRect(0, 34, 1024, 12);
-
-        // Untere schwere Holz-Wandvertäfelung (Wainscoting, y = 680 bis 1024)
-        ctx.fillStyle = pal.wainscot;
-        ctx.fillRect(0, 680, 1024, 344);
-
-        // Profilierte Mittel-Zierleiste (Chair Rail)
-        ctx.fillStyle = pal.trim;
-        ctx.fillRect(0, 668, 1024, 20);
-        ctx.fillStyle = '#090402';
-        ctx.fillRect(0, 688, 1024, 8);
-
-        // 8 tief profilierte Holz-Kassetten im unteren Drittel
-        for (let x = 16; x < 1024; x += 128) {
-            ctx.fillStyle = pal.panel;
-            ctx.fillRect(x, 714, 96, 250);
-            ctx.strokeStyle = pal.trim;
-            ctx.lineWidth = 6;
-            ctx.strokeRect(x + 4, 718, 88, 242);
-            ctx.strokeStyle = '#050201';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(x + 12, 726, 72, 226);
+        // Gewebte Textil-Struktur
+        for (let y = 46; y < 668; y += 4) {
+            ctx.fillStyle = y % 8 === 0 ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 225, 180, 0.025)';
+            ctx.fillRect(0, y, 1024, 1);
         }
 
-        // Sockelleiste ganz unten
-        ctx.fillStyle = '#080402';
-        ctx.fillRect(0, 980, 1024, 44);
+        // Tiefen-Schatten unter der Decke
+        const topShade = ctx.createLinearGradient(0, 36, 0, 230);
+        topShade.addColorStop(0, 'rgba(0, 0, 0, 0.80)');
+        topShade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = topShade;
+        ctx.fillRect(0, 36, 1024, 194);
 
-        // Alterungsspuren, Risse & Feuchtigkeitsflecken
-        for (let i = 0; i < 60; i++) {
+        // Profilierte Decken-Stuckleiste mit Zahnschnitt
+        ctx.fillStyle = '#0c0503';
+        ctx.fillRect(0, 0, 1024, 30);
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(0, 30, 1024, 16);
+        ctx.fillStyle = '#200f07';
+        for (let dx = 4; dx < 1024; dx += 24) {
+            ctx.fillRect(dx, 33, 12, 10);
+        }
+
+        // Untere schwere Mahagoni-Wandvertäfelung (Wainscoting, y = 668..1024)
+        ctx.fillStyle = pal.wainscot;
+        ctx.fillRect(0, 668, 1024, 356);
+        for (let i = 0; i < 320; i++) {
+            const wy = 682 + Math.random() * 315;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 0, 0, 0.30)' : 'rgba(145, 82, 38, 0.09)';
+            ctx.fillRect(0, wy, 1024, 1.5 + Math.random() * 2.5);
+        }
+
+        // Chair Rail mit gedämpfter Goldkante
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(0, 658, 1024, 22);
+        ctx.fillStyle = 'rgba(218, 172, 86, 0.34)';
+        ctx.fillRect(0, 661, 1024, 3);
+        ctx.fillStyle = '#060201';
+        ctx.fillRect(0, 680, 1024, 8);
+
+        // 8 tief gefräste Herrenhaus-Holzkassetten mit 3D-Lichtfase & Schatten
+        for (let x = 18; x < 1024; x += 128) {
+            ctx.fillStyle = pal.panel;
+            ctx.fillRect(x, 706, 92, 256);
+            ctx.strokeStyle = pal.trim;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(x + 3, 709, 86, 250);
+            ctx.strokeStyle = 'rgba(220, 170, 95, 0.22)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 12, 948); ctx.lineTo(x + 12, 718); ctx.lineTo(x + 80, 718);
+            ctx.stroke();
+            ctx.strokeStyle = '#040100';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(x + 14, 720, 64, 228);
+            ctx.fillStyle = '#1b0d07';
+            ctx.fillRect(x + 22, 728, 48, 212);
+        }
+
+        ctx.fillStyle = '#0a0402';
+        ctx.fillRect(0, 976, 1024, 48);
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(0, 976, 1024, 6);
+
+        // Gealterte Feuchtigkeits-Patina & feine Tapetenrisse
+        for (let i = 0; i < 55; i++) {
             const gx = Math.random() * 1024;
             const gy = Math.random() * 960;
-            const gr = 25 + Math.random() * 85;
+            const gr = 28 + Math.random() * 90;
             const g = ctx.createRadialGradient(gx, gy, 4, gx, gy, gr);
-            g.addColorStop(0, i % 3 === 0 ? 'rgba(45, 6, 4, 0.45)' : 'rgba(5, 3, 2, 0.55)');
+            g.addColorStop(0, i % 4 === 0 ? 'rgba(42, 6, 4, 0.34)' : 'rgba(5, 3, 2, 0.48)');
             g.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.arc(gx, gy, gr, 0, Math.PI * 2);
             ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(6, 3, 2, 0.58)';
+        ctx.lineWidth = 2;
+        for (let c = 0; c < 6; c++) {
+            let cx = Math.random() * 1024;
+            let cy = 60 + Math.random() * 480;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            for (let s = 0; s < 5; s++) {
+                cx += (Math.random() - 0.5) * 44;
+                cy += 15 + Math.random() * 35;
+                ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
         }
 
         const tex = new THREE.CanvasTexture(canvas);
@@ -231,50 +284,85 @@ export class MultiFloorLabyrinthManager {
         });
     }
 
-    // 2. AUFWENDIGER LABYRINTH-PARKETTBODEN (Dunkles Fischgrät-/Kassetten-Holzparkett mit Bump-Map & Patina)
+    // 2. NAHTLOSE ANTIKE HERRENHAUS-EICHENDIELEN (Lange Holzdielen ohne 4-Eck-Kacheln!)
     createElaborateLabyrinthFloorMaterial() {
         const canvas = document.createElement('canvas');
         canvas.width = 1024;
         canvas.height = 1024;
         const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = '#1a1008';
+        ctx.fillStyle = '#140a05';
         ctx.fillRect(0, 0, 1024, 1024);
 
-        const tileSize = 256;
-        for (let ty = 0; ty < 1024; ty += tileSize) {
-            for (let tx = 0; tx < 1024; tx += tileSize) {
-                const isVertical = ((tx + ty) / tileSize) % 2 === 0;
-                const strips = 4;
-                const stripSize = tileSize / strips;
+        const numRows = 12;
+        const plankH = 1024 / numRows;
 
-                for (let s = 0; s < strips; s++) {
-                    const shade = (s % 2 === 0) ? '#26170b' : '#1e1108';
-                    ctx.fillStyle = shade;
-                    if (isVertical) {
-                        ctx.fillRect(tx + s * stripSize + 2, ty + 2, stripSize - 4, tileSize - 4);
-                    } else {
-                        ctx.fillRect(tx + 2, ty + s * stripSize + 2, tileSize - 4, stripSize - 4);
-                    }
+        for (let row = 0; row < numRows; row++) {
+            const y = row * plankH;
+            // Versetzte Stöße für durchgehende lange Landhausdielen
+            const joint1 = ((row * 317 + 110) % 720) + 140;
+            const segments = [
+                { x: 0, w: joint1 },
+                { x: joint1, w: 1024 - joint1 }
+            ];
+
+            for (const seg of segments) {
+                const tone = 30 + Math.floor(Math.random() * 18);
+                const r = tone + 22;
+                const g = Math.floor(tone * 0.68) + 6;
+                const b = Math.max(6, Math.floor(tone * 0.34));
+
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.fillRect(seg.x + 1, y + 2, seg.w - 2, plankH - 4);
+
+                // Feine, fließende Holzmaserung entlang der gesamten Diele
+                for (let i = 0; i < 42; i++) {
+                    const gy = y + 3 + Math.random() * (plankH - 6);
+                    const gh = 0.8 + Math.random() * 2.2;
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(9, 4, 1, 0.28)' : 'rgba(165, 110, 58, 0.10)';
+                    ctx.fillRect(seg.x + 2, gy, seg.w - 4, gh);
                 }
 
-                // Edler dunkler Parkett-Fugenrahmen
-                ctx.strokeStyle = '#0a0502';
-                ctx.lineWidth = 5;
-                ctx.strokeRect(tx + 2, ty + 2, tileSize - 4, tileSize - 4);
-                ctx.strokeStyle = 'rgba(180, 130, 70, 0.12)';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(tx + 8, ty + 8, tileSize - 16, tileSize - 16);
+                // Gelegentliche natürliche Astlöcher im Eichenholz
+                if (Math.random() < 0.45 && seg.w > 180) {
+                    const kx = seg.x + 55 + Math.random() * (seg.w - 110);
+                    const ky = y + 18 + Math.random() * (plankH - 36);
+                    const kr = 5 + Math.random() * 7;
+                    const kg = ctx.createRadialGradient(kx, ky, 1, kx, ky, kr * 2.4);
+                    kg.addColorStop(0, '#090301');
+                    kg.addColorStop(0.55, '#210f06');
+                    kg.addColorStop(1, 'rgba(30, 14, 5, 0)');
+                    ctx.fillStyle = kg;
+                    ctx.beginPath();
+                    ctx.ellipse(kx, ky, kr * 2.4, kr * 0.85, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Sanfte Lichtkante oben & dunkle Nut-Fuge unten
+                ctx.fillStyle = 'rgba(210, 155, 95, 0.08)';
+                ctx.fillRect(seg.x + 2, y + 2, seg.w - 4, 2);
+                ctx.fillStyle = '#070301';
+                ctx.fillRect(seg.x, y + plankH - 3, seg.w, 3);
+                ctx.fillRect(seg.x, y, 3, plankH);
+
+                // Dezente geschmiedete Dielennägel an den Endstößen
+                ctx.fillStyle = '#0a0502';
+                for (const ny of [y + 16, y + plankH - 16]) {
+                    ctx.beginPath();
+                    ctx.arc(seg.x + 12, ny, 2.5, 0, Math.PI * 2);
+                    ctx.arc(seg.x + seg.w - 12, ny, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
         }
 
-        // Feine Holzmaserung & dunkle Abnutzungsspuren
-        for (let i = 0; i < 90; i++) {
+        // Realistische gealterte Laufspuren, Staub & Patina
+        for (let i = 0; i < 75; i++) {
             const x = Math.random() * 1024;
             const y = Math.random() * 1024;
-            const r = 20 + Math.random() * 75;
+            const r = 28 + Math.random() * 95;
             const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-            g.addColorStop(0, 'rgba(6, 3, 1, 0.45)');
+            g.addColorStop(0, i % 5 === 0 ? 'rgba(38, 6, 5, 0.28)' : 'rgba(6, 3, 1, 0.42)');
             g.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = g;
             ctx.beginPath();
@@ -287,61 +375,86 @@ export class MultiFloorLabyrinthManager {
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
 
-        // Dezente, geisterhaft im polierten Parkett eingelassene Fleischi-Spiegelungen
-        const img = new Image();
-        img.src = 'assets/textures/fleischi_face.png';
-        img.onload = () => {
-            for (const [fx, fy] of [[256, 256], [768, 768]]) {
-                ctx.save();
-                ctx.globalAlpha = 0.16;
-                ctx.beginPath();
-                ctx.arc(fx, fy, 110, 0, Math.PI * 2);
-                ctx.clip();
-                ctx.drawImage(img, fx - 110, fy - 110, 220, 220);
-                ctx.restore();
-            }
-            tex.needsUpdate = true;
-        };
-
         return new THREE.MeshStandardMaterial({
             map: tex,
             bumpMap: tex,
-            bumpScale: 0.028,
-            roughness: 0.55,
-            metalness: 0.12
+            bumpScale: 0.032,
+            roughness: 0.48,
+            metalness: 0.10
         });
     }
 
-    // 3. AUFWENDIGE TREPPEN-TEXTUR MIT TRITTPROFIL & LEUCHTKANTE
+    createMansionCeilingMaterial() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0e0704';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 256) {
+            for (let x = 0; x < 512; x += 256) {
+                ctx.fillStyle = '#180d07';
+                ctx.fillRect(x + 14, y + 14, 228, 228);
+                ctx.strokeStyle = '#3a2011';
+                ctx.lineWidth = 10;
+                ctx.strokeRect(x + 16, y + 16, 224, 224);
+                ctx.strokeStyle = '#070301';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(x + 34, y + 34, 188, 188);
+                ctx.strokeStyle = 'rgba(185, 140, 66, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x + 128, y + 128, 36, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.03, roughness: 0.78, metalness: 0.08 });
+    }
+
+    // 3. HERRENHAUS-PRUNKTREPPE (Mahagoni-Stufen + Burgunder-Teppichläufer + Messingstangen)
     createElaborateStairMaterial() {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 256;
         const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = '#162830';
+        ctx.fillStyle = '#210f08';
         ctx.fillRect(0, 0, 512, 256);
-
-        // Geriffeltes Metall-Trittprofil
-        for (let y = 24; y < 220; y += 12) {
-            ctx.fillStyle = y % 24 === 0 ? '#223d4a' : '#0e1a20';
-            ctx.fillRect(16, y, 480, 6);
+        for (let i = 0; i < 90; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.3)' : 'rgba(145,82,36,0.12)';
+            ctx.fillRect(0, Math.random() * 256, 512, 3);
         }
 
-        // Cyanfarbene Sicherheits-Leuchtkante vorne und hinten
-        ctx.fillStyle = '#00d8ff';
-        ctx.fillRect(0, 0, 512, 16);
-        ctx.fillRect(0, 240, 512, 16);
+        ctx.fillStyle = '#480a0e';
+        ctx.fillRect(68, 0, 376, 256);
+        ctx.fillStyle = '#9a712b';
+        ctx.fillRect(80, 0, 12, 256);
+        ctx.fillRect(420, 0, 12, 256);
+        for (let y = 0; y < 256; y += 6) {
+            ctx.fillStyle = y % 12 === 0 ? 'rgba(0,0,0,0.24)' : 'rgba(255,195,140,0.05)';
+            ctx.fillRect(68, y, 376, 2);
+        }
+
+        ctx.fillStyle = '#b98d36';
+        ctx.fillRect(0, 0, 512, 14);
+        ctx.fillRect(0, 242, 512, 14);
+        ctx.fillStyle = '#ecd07c';
+        ctx.fillRect(0, 3, 512, 4);
+        ctx.fillRect(0, 245, 512, 4);
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         return new THREE.MeshStandardMaterial({
             map: tex,
             bumpMap: tex,
-            bumpScale: 0.025,
-            emissive: 0x002633,
-            roughness: 0.42,
-            metalness: 0.55
+            bumpScale: 0.028,
+            emissive: 0x160a04,
+            roughness: 0.54,
+            metalness: 0.24
         });
     }
 
@@ -357,7 +470,10 @@ export class MultiFloorLabyrinthManager {
             '1': this.createElaborateLabyrinthWallMaterial('1', 'assets/textures/noel.png')
         };
         this.floorMat = this.createElaborateLabyrinthFloorMaterial();
+        this.ceilingMat = this.createMansionCeilingMaterial();
         this.stairMat = this.createElaborateStairMaterial();
+        this.darkTrimWoodMat = new THREE.MeshStandardMaterial({ color: 0x241108, roughness: 0.52, metalness: 0.12 });
+        this.brassAccentMat = new THREE.MeshStandardMaterial({ color: 0xb98d36, roughness: 0.28, metalness: 0.84 });
     }
 
     seededRandom(seed) {
@@ -402,24 +518,31 @@ export class MultiFloorLabyrinthManager {
         this.entranceDoorHinge.position.set(-0.6, 0, -0.05);
         this.entranceDoorHinge.rotation.y = this.entranceDoorAngle;
 
-        const doorWoodMat = new THREE.MeshStandardMaterial({
-            color: 0x551a12,
-            roughness: 0.5
-        });
-        const handleMat = new THREE.MeshStandardMaterial({
-            color: 0xffdd44,
-            emissive: 0x553300,
-            metalness: 0.9,
-            roughness: 0.2
-        });
+        const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0x2e150a, roughness: 0.46, metalness: 0.12 });
+        const doorInsetMat = new THREE.MeshStandardMaterial({ color: 0x1c0b05, roughness: 0.54, metalness: 0.08 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xd4a843, emissive: 0x241604, metalness: 0.9, roughness: 0.22 });
 
-        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.45, 0.09), doorWoodMat);
-        doorPanel.position.set(0.6, 1.225, 0);
+        // Profilierte 3D-Herrenhaus-Kassettentür mit 4 vertieften Holzfeldern & Messing-Klinke
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.46, 0.10), doorWoodMat);
+        doorPanel.position.set(0.61, 1.23, 0);
         this.entranceDoorHinge.add(doorPanel);
 
-        const handleIn = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), handleMat);
-        handleIn.position.set(1.02, 1.15, -0.08);
-        this.entranceDoorHinge.add(handleIn);
+        for (const [px, py, pw, ph] of [[0.34, 1.82, 0.38, 0.84], [0.88, 1.82, 0.38, 0.84], [0.34, 0.68, 0.38, 0.92], [0.88, 0.68, 0.38, 0.92]]) {
+            const trimOuter = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.06, ph + 0.06, 0.13), this.darkTrimWoodMat);
+            trimOuter.position.set(px, py, 0);
+            const inset = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.02, ph - 0.02, 0.14), doorInsetMat);
+            inset.position.set(px, py, 0);
+            this.entranceDoorHinge.add(trimOuter, inset);
+        }
+        // Messing-Türschild + echte Klinke
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.13), handleMat);
+        plate.position.set(1.06, 1.12, 0);
+        const handleNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), handleMat);
+        handleNeck.rotation.x = Math.PI / 2;
+        handleNeck.position.set(1.06, 1.15, 0);
+        const handleLever = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.028, 0.028), handleMat);
+        handleLever.position.set(1.00, 1.15, -0.09);
+        this.entranceDoorHinge.add(plate, handleNeck, handleLever);
 
         doorContainer.add(this.entranceDoorHinge);
         this.group.add(doorContainer);
@@ -437,7 +560,7 @@ export class MultiFloorLabyrinthManager {
             this.minimapContainer.style.display = 'block';
         }
 
-        const ambLight = new THREE.AmbientLight(0xffe0aa, 0.85);
+        const ambLight = new THREE.AmbientLight(0xd8b282, 0.68);
         this.group.add(ambLight);
 
         this.playerLight = new THREE.PointLight(0xffcc88, 3.0, 24);
@@ -495,13 +618,14 @@ export class MultiFloorLabyrinthManager {
             }
         }
 
-        const roof = new THREE.Mesh(this.createWorldScaledBoxGeometry(128.0, 0.3, 128.0, 4.0), this.floorMat);
+        const roof = new THREE.Mesh(this.createWorldScaledBoxGeometry(128.0, 0.3, 128.0, 4.0), this.ceilingMat);
         roof.position.set(0, 9.0, 0);
         this.group.add(roof);
 
         this.buildMazeWallsForFloor('0', this.generateSectorMazeEdges('0', stairCellLookup, 101));
         this.buildMazeWallsForFloor('-1', this.generateSectorMazeEdges('-1', stairCellLookup, 202));
         this.buildMazeWallsForFloor('1', this.generateSectorMazeEdges('1', stairCellLookup, 303));
+        this.buildMansionArchitecturalDetails(stairCellLookup);
 
         this.buildFinalExitOnMiddleFloor();
         this.spawnHardFleischis();
@@ -685,7 +809,41 @@ export class MultiFloorLabyrinthManager {
             }
         }
 
-        const stairLight = new THREE.PointLight(0x00ddff, 2.5, 14);
+        // Profilierte 3D-Mahagoni-Treppenwangen & Handläufe links/rechts der Prunktreppe
+        const railLen = Math.hypot(rampSpan, endY - startY);
+        const pitch = Math.atan2(endY - startY, rampSpan);
+        const midY = (startY + endY) / 2;
+        for (const side of [-3.58, 3.58]) {
+            const rail = new THREE.Mesh(
+                new THREE.BoxGeometry(axis === 'z' ? 0.16 : railLen, 0.14, axis === 'z' ? railLen : 0.16),
+                this.darkTrimWoodMat
+            );
+            if (axis === 'z') {
+                rail.position.set(center.x + side, midY + 0.92, center.z);
+                rail.rotation.x = -pitch;
+            } else {
+                rail.position.set(center.x, midY + 0.92, center.z + side);
+                rail.rotation.z = pitch;
+            }
+            this.group.add(rail);
+
+            for (const endOff of [-3.1, 0, 3.1]) {
+                const tP = (endOff + 3.4) / 6.8;
+                const py = startY + tP * (endY - startY);
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 0.18), this.darkTrimWoodMat);
+                const finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), this.brassAccentMat);
+                if (axis === 'z') {
+                    post.position.set(center.x + side, py + 0.45, center.z + endOff);
+                    finial.position.set(center.x + side, py + 1.04, center.z + endOff);
+                } else {
+                    post.position.set(center.x + endOff, py + 0.45, center.z + side);
+                    finial.position.set(center.x + endOff, py + 1.04, center.z + side);
+                }
+                this.group.add(post, finial);
+            }
+        }
+
+        const stairLight = new THREE.PointLight(0xffb454, 2.5, 15);
         stairLight.position.set(center.x, Math.max(yFrom, yTo) + 2.8, center.z);
         this.group.add(stairLight);
 
@@ -751,6 +909,114 @@ export class MultiFloorLabyrinthManager {
             minZ: z - d / 2, maxZ: z + d / 2
         });
         return obs;
+    }
+
+    // ECHTE 3D-HERRENHAUS-ARCHITEKTUR VIA INSTANCEDMESH (60 FPS): Eck-Pilaster, Kapitelle, Sockel & Deckenbalken!
+    buildMansionArchitecturalDetails(stairCellLookup = new Map()) {
+        const pilasterPositions = [];
+        const beamPositions = [];
+        const wallTrimTransforms = [];
+        const N = this.gridCount;
+
+        // Prüft, ob Zelle (cx, cz) auf Stockwerk fk ein offener Treppenschacht ist (Decke darf dort KEINE Balken haben!)
+        const isStairOpeningAtCeiling = (fk, cx, cz) => {
+            const sd = stairCellLookup.get(`${cx},${cz}`);
+            if (!sd) return false;
+            // Treppe zwischen fk und dem Stockwerk direkt darüber schneidet die Decke von fk auf!
+            if (fk === '-1' && (sd.fromFloor === '-1' || sd.toFloor === '-1')) return true;
+            if (fk === '0' && ((sd.fromFloor === '0' && sd.toFloor === '1') || (sd.fromFloor === '1' && sd.toFloor === '0') || sd.fromFloor === '-1' || sd.toFloor === '-1')) return true;
+            if (fk === '1' && (sd.fromFloor === '1' || sd.toFloor === '1')) return true;
+            return false;
+        };
+
+        for (const fk of ['-1', '0', '1']) {
+            const fy = this.floorHeights[fk];
+            for (let gx = 0; gx <= N; gx++) {
+                for (let gz = 0; gz <= N; gz++) {
+                    if ((gx + gz) % 2 !== 0) continue;
+                    const px = -64.0 + gx * 8.0;
+                    const pz = -64.0 + gz * 8.0;
+                    const hasWall = this.staticWallsByFloor[fk].some(w =>
+                        Math.abs(w.x - px) < 4.5 && Math.abs(w.z - pz) < 4.5
+                    );
+                    if (hasWall) {
+                        pilasterPositions.push([px, fy, pz]);
+                    }
+                }
+            }
+
+            // 3D-Sockel- & Decken-Stuckleisten an jeder Innenwand
+            for (const w of this.staticWallsByFloor[fk]) {
+                if (w.w > 12 || w.d > 12) continue;
+                wallTrimTransforms.push({ x: w.x, y: fy + 0.14, z: w.z, sx: w.w + 0.14, sy: 0.28, sz: w.d + 0.14 });
+                wallTrimTransforms.push({ x: w.x, y: fy + 4.18, z: w.z, sx: w.w + 0.18, sy: 0.22, sz: w.d + 0.18 });
+            }
+
+            // Schwere 3D-Deckenbalken pro Zelle — TREPPENSCHÄCHTE WERDEN SAUBER AUSGESPART!
+            for (let cx = 0; cx < N; cx++) {
+                for (let cz = 0; cz < N; cz++) {
+                    if (isStairOpeningAtCeiling(fk, cx, cz)) continue;
+                    const c = this.cellCenter(cx, cz);
+                    if (cx % 2 === 0) {
+                        beamPositions.push({ x: c.x, y: fy + 4.24, z: c.z, sx: 0.30, sy: 0.22, sz: 8.0 });
+                    }
+                    if (cz % 2 === 0) {
+                        beamPositions.push({ x: c.x, y: fy + 4.24, z: c.z, sx: 8.0, sy: 0.22, sz: 0.30 });
+                    }
+                }
+            }
+        }
+
+        const dummy = new THREE.Object3D();
+
+        if (pilasterPositions.length > 0) {
+            const shaftMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 4.35, 0.72), this.darkTrimWoodMat, pilasterPositions.length);
+            const capMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 0.26, 0.92), this.darkTrimWoodMat, pilasterPositions.length);
+            const baseMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 0.34, 0.92), this.darkTrimWoodMat, pilasterPositions.length);
+            const goldBandMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.84, 0.08, 0.84), this.brassAccentMat, pilasterPositions.length);
+
+            pilasterPositions.forEach(([px, fy, pz], idx) => {
+                dummy.position.set(px, fy + 2.17, pz);
+                dummy.scale.set(1, 1, 1);
+                dummy.updateMatrix();
+                shaftMesh.setMatrixAt(idx, dummy.matrix);
+
+                dummy.position.set(px, fy + 4.18, pz);
+                dummy.updateMatrix();
+                capMesh.setMatrixAt(idx, dummy.matrix);
+
+                dummy.position.set(px, fy + 0.17, pz);
+                dummy.updateMatrix();
+                baseMesh.setMatrixAt(idx, dummy.matrix);
+
+                dummy.position.set(px, fy + 3.96, pz);
+                dummy.updateMatrix();
+                goldBandMesh.setMatrixAt(idx, dummy.matrix);
+            });
+            this.group.add(shaftMesh, capMesh, baseMesh, goldBandMesh);
+        }
+
+        if (wallTrimTransforms.length > 0) {
+            const trimMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.darkTrimWoodMat, wallTrimTransforms.length);
+            wallTrimTransforms.forEach((t, idx) => {
+                dummy.position.set(t.x, t.y, t.z);
+                dummy.scale.set(t.sx, t.sy, t.sz);
+                dummy.updateMatrix();
+                trimMesh.setMatrixAt(idx, dummy.matrix);
+            });
+            this.group.add(trimMesh);
+        }
+
+        if (beamPositions.length > 0) {
+            const beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.darkTrimWoodMat, beamPositions.length);
+            beamPositions.forEach((b, idx) => {
+                dummy.position.set(b.x, b.y, b.z);
+                dummy.scale.set(b.sx, b.sy, b.sz);
+                dummy.updateMatrix();
+                beamMesh.setMatrixAt(idx, dummy.matrix);
+            });
+            this.group.add(beamMesh);
+        }
     }
 
     buildFinalExitOnMiddleFloor() {

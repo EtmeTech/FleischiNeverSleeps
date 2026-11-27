@@ -48,243 +48,425 @@ export class FloodedBoilerManager {
     }
 
     initMaterials() {
-        // 1. Detaillierte Heizungskeller-Ziegelwand mit Rost & Schmutz
+        // 1. Hochdetaillierte nasse Keller-Ziegelwand mit Mörtelfugen, Rostläufern & Algen-Wasserlinie
         const wallCanvas = document.createElement('canvas');
         wallCanvas.width = 1024;
         wallCanvas.height = 1024;
         const wctx = wallCanvas.getContext('2d');
 
-        wctx.fillStyle = '#120d0b';
+        wctx.fillStyle = '#0c0908';
         wctx.fillRect(0, 0, 1024, 1024);
 
         for (let y = 0; y < 1024; y += 32) {
             const offset = (y / 32) % 2 === 0 ? 0 : 32;
             for (let x = -32; x < 1024; x += 64) {
-                const shade = Math.floor(Math.random() * 14) + 18;
-                wctx.fillStyle = `rgb(${shade + 8}, ${shade}, ${shade - 2})`;
-                wctx.fillRect(x + offset + 2, y + 2, 58, 26);
+                const shade = Math.floor(Math.random() * 18) + 22;
+                const redTint = Math.floor(Math.random() * 14);
+                wctx.fillStyle = `rgb(${shade + 12 + redTint}, ${shade + 2}, ${Math.max(8, shade - 3)})`;
+                wctx.fillRect(x + offset + 3, y + 3, 58, 26);
+
+                // Ziegel-Kantenhighlight & Verwitterung
+                wctx.fillStyle = 'rgba(255, 180, 140, 0.06)';
+                wctx.fillRect(x + offset + 3, y + 3, 58, 3);
+                wctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+                wctx.fillRect(x + offset + 3, y + 25, 58, 4);
             }
         }
 
-        for (let i = 0; i < 90; i++) {
+        // Rost-, Kalk- & Feuchtigkeitsläufer von den Deckenrohren
+        for (let i = 0; i < 110; i++) {
             const rx = Math.random() * 1024;
-            const ry = Math.random() * 400;
-            const rw = Math.random() * 18 + 4;
-            const rh = Math.random() * 500 + 150;
+            const ry = Math.random() * 480;
+            const rw = Math.random() * 16 + 4;
+            const rh = Math.random() * 460 + 140;
             const rustGrad = wctx.createLinearGradient(0, ry, 0, ry + rh);
-            rustGrad.addColorStop(0, 'rgba(65, 20, 8, 0.55)');
-            rustGrad.addColorStop(0.5, 'rgba(35, 10, 4, 0.35)');
-            rustGrad.addColorStop(1, 'rgba(10, 5, 2, 0.0)');
+            rustGrad.addColorStop(0, i % 3 === 0 ? 'rgba(85, 28, 10, 0.58)' : 'rgba(18, 28, 22, 0.45)');
+            rustGrad.addColorStop(0.5, 'rgba(35, 14, 6, 0.32)');
+            rustGrad.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
             wctx.fillStyle = rustGrad;
             wctx.fillRect(rx, ry, rw, rh);
         }
 
-        const wetGrad = wctx.createLinearGradient(0, 680, 0, 1024);
+        // Dunkle nasse Wasserlinie & Moos im unteren Drittel
+        const wetGrad = wctx.createLinearGradient(0, 640, 0, 1024);
         wetGrad.addColorStop(0, 'rgba(0,0,0,0)');
-        wetGrad.addColorStop(1, 'rgba(2, 5, 4, 0.95)');
+        wetGrad.addColorStop(0.4, 'rgba(8, 18, 14, 0.55)');
+        wetGrad.addColorStop(1, 'rgba(2, 6, 5, 0.96)');
         wctx.fillStyle = wetGrad;
-        wctx.fillRect(0, 680, 1024, 344);
+        wctx.fillRect(0, 640, 1024, 384);
 
         const wallTex = new THREE.CanvasTexture(wallCanvas);
+        wallTex.colorSpace = THREE.SRGBColorSpace;
         wallTex.wrapS = THREE.RepeatWrapping;
         wallTex.wrapT = THREE.RepeatWrapping;
-        wallTex.repeat.set(12, 1);
+        wallTex.repeat.set(14, 1);
         this.wallMat = new THREE.MeshStandardMaterial({
             map: wallTex,
             bumpMap: wallTex,
-            bumpScale: 0.04,
-            roughness: 0.88,
+            bumpScale: 0.048,
+            roughness: 0.84,
             metalness: 0.12
         });
 
-        // 2. Stahldecke
+        // 2. Genietete Stahlträger- & Wellblech-Kellerdecke
         const ceilCanvas = document.createElement('canvas');
         ceilCanvas.width = 512;
         ceilCanvas.height = 512;
         const cctx2 = ceilCanvas.getContext('2d');
-        cctx2.fillStyle = '#0a0808';
+        cctx2.fillStyle = '#0c0b0b';
         cctx2.fillRect(0, 0, 512, 512);
         for (let y = 0; y < 512; y += 16) {
-            cctx2.fillStyle = y % 32 === 0 ? '#161110' : '#0c0909';
+            cctx2.fillStyle = y % 32 === 0 ? '#1c1816' : '#0f0c0b';
             cctx2.fillRect(0, y, 512, 12);
         }
+        cctx2.strokeStyle = '#050404';
+        cctx2.lineWidth = 10;
+        cctx2.strokeRect(5, 5, 502, 502);
         const ceilTex = new THREE.CanvasTexture(ceilCanvas);
+        ceilTex.colorSpace = THREE.SRGBColorSpace;
         ceilTex.wrapS = THREE.RepeatWrapping;
         ceilTex.wrapT = THREE.RepeatWrapping;
-        ceilTex.repeat.set(10, 30);
+        ceilTex.repeat.set(8, 26);
         this.ceilingMat = new THREE.MeshStandardMaterial({
             map: ceilTex,
-            roughness: 0.8,
-            metalness: 0.3
+            bumpMap: ceilTex,
+            bumpScale: 0.03,
+            roughness: 0.78,
+            metalness: 0.38
         });
 
-        // 3. Solide Holzkiste MIT GROSSEM FLEISCHI-GESICHT OBEN & AUF DEN SEITEN!
-        const crateCanvas = document.createElement('canvas');
-        crateCanvas.width = 512;
-        crateCanvas.height = 512;
-        const cctx = crateCanvas.getContext('2d');
+        // 3. INDUSTRIE-STAHL-RIFFELBLECH & GITTERROST FÜR CATWALK-PLATTFORMEN (Kein glatter gelber Klotz mehr!)
+        const catCanvas = document.createElement('canvas');
+        catCanvas.width = 512;
+        catCanvas.height = 512;
+        const catCtx = catCanvas.getContext('2d');
+        catCtx.fillStyle = '#1b1f24';
+        catCtx.fillRect(0, 0, 512, 512);
 
-        const drawCrateFrame = () => {
-            cctx.strokeStyle = '#1c0f05';
-            cctx.lineWidth = 16;
-            cctx.strokeRect(10, 10, 492, 492);
-            cctx.lineWidth = 6;
-            for (let y = 84; y < 512; y += 84) {
-                cctx.beginPath();
-                cctx.moveTo(0, y);
-                cctx.lineTo(512, y);
-                cctx.stroke();
+        // Stahlgitter-Raster + Riffelblech-Diamanten
+        for (let y = 0; y < 512; y += 32) {
+            for (let x = 0; x < 512; x += 32) {
+                catCtx.fillStyle = '#101316';
+                catCtx.fillRect(x + 4, y + 4, 24, 24);
+                catCtx.strokeStyle = '#333a42';
+                catCtx.lineWidth = 3;
+                catCtx.strokeRect(x + 2, y + 2, 28, 28);
+                // Riffel-Noppe in der Mitte
+                catCtx.fillStyle = '#47505a';
+                catCtx.fillRect(x + 12, y + 14, 8, 4);
+            }
+        }
+        // Rost- & Ölflecken auf dem Stahlsteg
+        for (let i = 0; i < 36; i++) {
+            const gx = Math.random() * 512;
+            const gy = Math.random() * 512;
+            const gr = 18 + Math.random() * 62;
+            const g = catCtx.createRadialGradient(gx, gy, 2, gx, gy, gr);
+            g.addColorStop(0, i % 2 === 0 ? 'rgba(82, 32, 12, 0.52)' : 'rgba(6, 8, 10, 0.65)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            catCtx.fillStyle = g;
+            catCtx.beginPath();
+            catCtx.arc(gx, gy, gr, 0, Math.PI * 2);
+            catCtx.fill();
+        }
+        // Bolzen-Plattenstöße
+        catCtx.strokeStyle = '#090b0d';
+        catCtx.lineWidth = 8;
+        catCtx.strokeRect(4, 4, 504, 504);
+
+        const catTex = new THREE.CanvasTexture(catCanvas);
+        catTex.colorSpace = THREE.SRGBColorSpace;
+        catTex.wrapS = THREE.RepeatWrapping;
+        catTex.wrapT = THREE.RepeatWrapping;
+        catTex.repeat.set(3, 3);
+        this.catwalkMat = new THREE.MeshStandardMaterial({
+            map: catTex,
+            bumpMap: catTex,
+            bumpScale: 0.042,
+            roughness: 0.56,
+            metalness: 0.68
+        });
+
+        // Abgenutzte schwarz-gelbe Industrie-Warnstreifen-Kante für Catwalks
+        const hazCanvas = document.createElement('canvas');
+        hazCanvas.width = 512;
+        hazCanvas.height = 64;
+        const hctx = hazCanvas.getContext('2d');
+        hctx.fillStyle = '#8c6210';
+        hctx.fillRect(0, 0, 512, 64);
+        hctx.fillStyle = '#111214';
+        for (let x = -64; x < 576; x += 64) {
+            hctx.beginPath();
+            hctx.moveTo(x, 0); hctx.lineTo(x + 32, 0);
+            hctx.lineTo(x + 12, 64); hctx.lineTo(x - 20, 64);
+            hctx.closePath();
+            hctx.fill();
+        }
+        for (let i = 0; i < 40; i++) {
+            hctx.fillStyle = 'rgba(20, 14, 10, 0.45)';
+            hctx.fillRect(Math.random() * 512, Math.random() * 64, 18, 12);
+        }
+        const hazTex = new THREE.CanvasTexture(hazCanvas);
+        hazTex.colorSpace = THREE.SRGBColorSpace;
+        hazTex.wrapS = THREE.RepeatWrapping;
+        hazTex.repeat.set(4, 1);
+        this.catwalkTrimMat = new THREE.MeshStandardMaterial({
+            map: hazTex,
+            bumpMap: hazTex,
+            bumpScale: 0.02,
+            roughness: 0.62,
+            metalness: 0.42
+        });
+
+        // 4. ROSTIGE, GENIETETE INDUSTRIE-ROHR- & KESSEL-TEXTUR
+        const rustCanvas = document.createElement('canvas');
+        rustCanvas.width = 512;
+        rustCanvas.height = 512;
+        const rctx2 = rustCanvas.getContext('2d');
+        rctx2.fillStyle = '#331c15';
+        rctx2.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 600; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            rctx2.fillStyle = i % 3 === 0 ? 'rgba(115, 42, 14, 0.38)' : (i % 2 === 0 ? 'rgba(18, 12, 10, 0.42)' : 'rgba(72, 76, 82, 0.22)');
+            rctx2.fillRect(x, y, 6 + Math.random() * 26, 4 + Math.random() * 22);
+        }
+        // Schweißnähte & Nietenreihen
+        rctx2.strokeStyle = '#140b08';
+        rctx2.lineWidth = 6;
+        for (const ny of [128, 384]) {
+            rctx2.beginPath(); rctx2.moveTo(0, ny); rctx2.lineTo(512, ny); rctx2.stroke();
+            rctx2.fillStyle = '#4e352a';
+            for (let nx = 16; nx < 512; nx += 32) {
+                rctx2.beginPath(); rctx2.arc(nx, ny - 12, 4, 0, Math.PI * 2); rctx2.fill();
+                rctx2.beginPath(); rctx2.arc(nx, ny + 12, 4, 0, Math.PI * 2); rctx2.fill();
+            }
+        }
+        const rustTex = new THREE.CanvasTexture(rustCanvas);
+        rustTex.colorSpace = THREE.SRGBColorSpace;
+        rustTex.wrapS = THREE.RepeatWrapping;
+        rustTex.wrapT = THREE.RepeatWrapping;
+        this.overheadPipeMat = new THREE.MeshStandardMaterial({
+            map: rustTex,
+            bumpMap: rustTex,
+            bumpScale: 0.035,
+            roughness: 0.58,
+            metalness: 0.68
+        });
+
+        this.pipeFlangeMat = new THREE.MeshStandardMaterial({
+            color: 0x26201e,
+            bumpMap: rustTex,
+            bumpScale: 0.025,
+            roughness: 0.50,
+            metalness: 0.82
+        });
+
+        this.boilerBodyMat = new THREE.MeshStandardMaterial({
+            map: rustTex,
+            bumpMap: rustTex,
+            bumpScale: 0.04,
+            color: 0x8a7268,
+            roughness: 0.55,
+            metalness: 0.72
+        });
+
+        // Glühende Kohle-Textur für die Ofentüren der Heizkessel
+        const emberCanvas = document.createElement('canvas');
+        emberCanvas.width = 256;
+        emberCanvas.height = 256;
+        const ectx = emberCanvas.getContext('2d');
+        ectx.fillStyle = '#180300';
+        ectx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 90; i++) {
+            const ex = Math.random() * 256;
+            const ey = Math.random() * 256;
+            const er = 8 + Math.random() * 26;
+            const eg = ectx.createRadialGradient(ex, ey, 1, ex, ey, er);
+            eg.addColorStop(0, i % 3 === 0 ? '#ffdd55' : '#ff4400');
+            eg.addColorStop(0.5, '#aa1400');
+            eg.addColorStop(1, 'rgba(20, 2, 0, 0)');
+            ectx.fillStyle = eg;
+            ectx.beginPath(); ectx.arc(ex, ey, er, 0, Math.PI * 2); ectx.fill();
+        }
+        const emberTex = new THREE.CanvasTexture(emberCanvas);
+        emberTex.colorSpace = THREE.SRGBColorSpace;
+        this.emberGrateMat = new THREE.MeshBasicMaterial({ map: emberTex });
+
+        // 5. WEICHE, RUNDE DAMPFWOLKEN-TEXTUR (KEINE GRAUEN PIXEL-QUADRATE MEHR!)
+        const steamCanvas = document.createElement('canvas');
+        steamCanvas.width = 128;
+        steamCanvas.height = 128;
+        const sctx = steamCanvas.getContext('2d');
+        const sg = sctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+        sg.addColorStop(0.0, 'rgba(210, 220, 224, 0.72)');
+        sg.addColorStop(0.45, 'rgba(165, 175, 180, 0.30)');
+        sg.addColorStop(1.0, 'rgba(120, 130, 135, 0.0)');
+        sctx.fillStyle = sg;
+        sctx.fillRect(0, 0, 128, 128);
+        this.steamSoftTex = new THREE.CanvasTexture(steamCanvas);
+
+        // 6. REALISTISCHE, VERWITTERTE HOLZKISTEN- & FLOSSPLANKEN-TEXTUR (Mit Bump-Map & dezent eingebranntem Stempel)
+        const createWeatheredWoodCanvas = () => {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#362111';
+            ctx.fillRect(0, 0, 512, 512);
+            for (let y = 0; y < 512; y += 64) {
+                const sh = 38 + Math.floor(Math.random() * 18);
+                ctx.fillStyle = `rgb(${sh + 16}, ${Math.floor(sh * 0.65)}, ${Math.floor(sh * 0.32)})`;
+                ctx.fillRect(2, y + 2, 508, 60);
+                for (let g = 0; g < 38; g++) {
+                    ctx.fillStyle = g % 2 === 0 ? 'rgba(10, 4, 1, 0.30)' : 'rgba(135, 86, 42, 0.14)';
+                    ctx.fillRect(4, y + 4 + Math.random() * 54, 504, 1.5 + Math.random() * 3);
+                }
+                ctx.fillStyle = '#0e0602';
+                ctx.fillRect(0, y, 512, 4);
+            }
+            for (let i = 0; i < 32; i++) {
+                const gx = Math.random() * 512;
+                const gy = Math.random() * 512;
+                const gr = 18 + Math.random() * 65;
+                const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, gr);
+                g.addColorStop(0, i % 3 === 0 ? 'rgba(14, 24, 14, 0.42)' : 'rgba(8, 5, 3, 0.55)');
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+            }
+            return { c, ctx };
+        };
+
+        const crateObj = createWeatheredWoodCanvas();
+        const crateTex = new THREE.CanvasTexture(crateObj.c);
+        crateTex.colorSpace = THREE.SRGBColorSpace;
+        this.crateMat = new THREE.MeshStandardMaterial({
+            map: crateTex,
+            bumpMap: crateTex,
+            bumpScale: 0.036,
+            roughness: 0.76,
+            metalness: 0.06
+        });
+
+        const raftObj = createWeatheredWoodCanvas();
+        const raftTex = new THREE.CanvasTexture(raftObj.c);
+        raftTex.colorSpace = THREE.SRGBColorSpace;
+        this.plankMat = new THREE.MeshStandardMaterial({
+            map: raftTex,
+            bumpMap: raftTex,
+            bumpScale: 0.036,
+            roughness: 0.78,
+            metalness: 0.06
+        });
+
+        // Subtiler, verwitterter Brandstempel statt knalligem Comic-Aufkleber
+        const boilerFaceImg = new Image();
+        boilerFaceImg.src = 'assets/textures/fleischi_face.png';
+        boilerFaceImg.onload = () => {
+            for (const [obj, tx] of [[crateObj, crateTex], [raftObj, raftTex]]) {
+                obj.ctx.save();
+                obj.ctx.globalCompositeOperation = 'multiply';
+                obj.ctx.globalAlpha = 0.42;
+                obj.ctx.drawImage(boilerFaceImg, 96, 96, 320, 320);
+                obj.ctx.restore();
+                tx.needsUpdate = true;
             }
         };
 
-        cctx.fillStyle = '#4a2e16';
-        cctx.fillRect(0, 0, 512, 512);
-        drawCrateFrame();
-
-        const crateTex = new THREE.CanvasTexture(crateCanvas);
-        crateTex.colorSpace = THREE.SRGBColorSpace;
-        this.crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.72 });
-
-        // 4. REALISTISCHE BAUMRINDEN- & JAHRESRING-TEXTUR FÜR DIE HOLZSTÄMME!
+        // 7. REALISTISCHE BAUMRINDEN- & JAHRESRING-TEXTUR FÜR DIE HOLZSTÄMME
         const barkCanvas = document.createElement('canvas');
         barkCanvas.width = 512;
         barkCanvas.height = 512;
         const bctx2 = barkCanvas.getContext('2d');
-        bctx2.fillStyle = '#2d1a0e';
+        bctx2.fillStyle = '#26150b';
         bctx2.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 450; i++) {
+        for (let i = 0; i < 520; i++) {
             const x = Math.random() * 512;
             const y = Math.random() * 512;
-            const w = Math.random() * 10 + 3;
-            const h = Math.random() * 90 + 30;
-            bctx2.fillStyle = Math.random() < 0.5 ? '#1c0f07' : '#3d2514';
-            bctx2.fillRect(x, y, w, h);
+            bctx2.fillStyle = i % 2 === 0 ? '#140a04' : '#3d2413';
+            bctx2.fillRect(x, y, Math.random() * 9 + 2, Math.random() * 88 + 26);
         }
-        // Moos- & Feuchtigkeitsflecken auf der Rinde
-        for (let i = 0; i < 40; i++) {
-            bctx2.fillStyle = 'rgba(25, 45, 20, 0.35)';
+        for (let i = 0; i < 48; i++) {
+            bctx2.fillStyle = 'rgba(22, 48, 22, 0.36)';
             bctx2.beginPath();
-            bctx2.arc(Math.random() * 512, Math.random() * 512, Math.random() * 24 + 8, 0, Math.PI * 2);
+            bctx2.arc(Math.random() * 512, Math.random() * 512, Math.random() * 26 + 8, 0, Math.PI * 2);
             bctx2.fill();
         }
         const barkTex = new THREE.CanvasTexture(barkCanvas);
+        barkTex.colorSpace = THREE.SRGBColorSpace;
         barkTex.wrapS = THREE.RepeatWrapping;
         barkTex.wrapT = THREE.RepeatWrapping;
         barkTex.repeat.set(2, 4);
         this.logBarkMat = new THREE.MeshStandardMaterial({
             map: barkTex,
             bumpMap: barkTex,
-            bumpScale: 0.05,
-            roughness: 0.9,
-            metalness: 0.05
+            bumpScale: 0.055,
+            roughness: 0.90,
+            metalness: 0.04
         });
 
-        // Jahresringe an den gesägten Enden der Holzstämme
         const ringCanvas = document.createElement('canvas');
         ringCanvas.width = 256;
         ringCanvas.height = 256;
         const rctx = ringCanvas.getContext('2d');
-        rctx.fillStyle = '#8c6239';
+        rctx.fillStyle = '#7c5630';
         rctx.fillRect(0, 0, 256, 256);
         for (let r = 10; r < 120; r += 9) {
-            rctx.strokeStyle = r % 18 === 0 ? '#5c3d1e' : '#734d29';
+            rctx.strokeStyle = r % 18 === 0 ? '#4e3116' : '#664322';
             rctx.lineWidth = 3;
-            rctx.beginPath();
-            rctx.arc(128, 128, r, 0, Math.PI * 2);
-            rctx.stroke();
+            rctx.beginPath(); rctx.arc(128, 128, r, 0, Math.PI * 2); rctx.stroke();
         }
-        rctx.strokeStyle = '#2d1a0e';
+        rctx.strokeStyle = '#24140a';
         rctx.lineWidth = 14;
-        rctx.beginPath();
-        rctx.arc(128, 128, 121, 0, Math.PI * 2);
-        rctx.stroke();
+        rctx.beginPath(); rctx.arc(128, 128, 121, 0, Math.PI * 2); rctx.stroke();
         const ringTex = new THREE.CanvasTexture(ringCanvas);
-        this.logEndMat = new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.8 });
+        ringTex.colorSpace = THREE.SRGBColorSpace;
+        this.logEndMat = new THREE.MeshStandardMaterial({ map: ringTex, bumpMap: ringTex, bumpScale: 0.02, roughness: 0.8 });
 
-        // 5. Rostige Ölfässer für Flöße
+        // 8. Rostige Ölfässer mit Schmutz & Beulen
         const barrelCanvas = document.createElement('canvas');
-        barrelCanvas.width = 128;
-        barrelCanvas.height = 128;
+        barrelCanvas.width = 256;
+        barrelCanvas.height = 256;
         const bctx = barrelCanvas.getContext('2d');
-        bctx.fillStyle = '#7a3b10';
-        bctx.fillRect(0, 0, 128, 128);
-        bctx.fillStyle = '#181210';
-        bctx.fillRect(0, 24, 128, 22);
-        bctx.fillRect(0, 82, 128, 22);
+        bctx.fillStyle = '#5c2b12';
+        bctx.fillRect(0, 0, 256, 256);
+        bctx.fillStyle = '#181412';
+        bctx.fillRect(0, 48, 256, 28);
+        bctx.fillRect(0, 180, 256, 28);
+        for (let i = 0; i < 180; i++) {
+            bctx.fillStyle = i % 2 === 0 ? 'rgba(95, 34, 10, 0.35)' : 'rgba(10, 8, 6, 0.35)';
+            bctx.fillRect(Math.random() * 256, Math.random() * 256, 16, 12);
+        }
         const barrelTex = new THREE.CanvasTexture(barrelCanvas);
-        this.barrelMat = new THREE.MeshStandardMaterial({ map: barrelTex, metalness: 0.5, roughness: 0.45 });
-
-        this.overheadPipeMat = new THREE.MeshStandardMaterial({
-            color: 0x3d1c12,
-            roughness: 0.5,
-            metalness: 0.72
+        barrelTex.colorSpace = THREE.SRGBColorSpace;
+        this.barrelMat = new THREE.MeshStandardMaterial({
+            map: barrelTex,
+            bumpMap: barrelTex,
+            bumpScale: 0.03,
+            metalness: 0.58,
+            roughness: 0.48
         });
 
-        this.pipeFlangeMat = new THREE.MeshStandardMaterial({
-            color: 0x241510,
-            roughness: 0.5,
-            metalness: 0.82
-        });
-
-        this.catwalkMat = new THREE.MeshStandardMaterial({
-            color: 0x22262a,
-            roughness: 0.5,
-            metalness: 0.75
-        });
-
-        // FLOSS-OBERSEITE MIT RIESIGEM FLEISCHI-GESICHT AUF DEN HOLZPLANKEN!
-        const raftCanvas = document.createElement('canvas');
-        raftCanvas.width = 512;
-        raftCanvas.height = 512;
-        const rftCtx = raftCanvas.getContext('2d');
-
-        const drawRaftPlankLines = () => {
-            rftCtx.strokeStyle = '#1a0d04';
-            rftCtx.lineWidth = 8;
-            for (let y = 64; y < 512; y += 64) {
-                rftCtx.beginPath();
-                rftCtx.moveTo(0, y);
-                rftCtx.lineTo(512, y);
-                rftCtx.stroke();
-            }
-            rftCtx.lineWidth = 14;
-            rftCtx.strokeRect(7, 7, 498, 498);
-        };
-
-        rftCtx.fillStyle = '#4d3118';
-        rftCtx.fillRect(0, 0, 512, 512);
-        drawRaftPlankLines();
-
-        const raftTex = new THREE.CanvasTexture(raftCanvas);
-        raftTex.colorSpace = THREE.SRGBColorSpace;
-        this.plankMat = new THREE.MeshStandardMaterial({
-            map: raftTex,
-            roughness: 0.80
-        });
-
-        const boilerFaceImg = new Image();
-        boilerFaceImg.src = 'assets/textures/fleischi_face.png';
-        boilerFaceImg.onload = () => {
-            // Großes Gesicht auf die Kisten zeichnen
-            cctx.fillStyle = '#4a2e16';
-            cctx.fillRect(0, 0, 512, 512);
-            cctx.save();
-            cctx.globalAlpha = 0.92;
-            cctx.drawImage(boilerFaceImg, 32, 32, 448, 448);
-            cctx.restore();
-            drawCrateFrame();
-            crateTex.needsUpdate = true;
-
-            // Großes Gesicht oben auf die Fass-Flöße zeichnen
-            rftCtx.fillStyle = '#4d3118';
-            rftCtx.fillRect(0, 0, 512, 512);
-            rftCtx.save();
-            rftCtx.globalAlpha = 0.92;
-            rftCtx.drawImage(boilerFaceImg, 24, 24, 464, 464);
-            rftCtx.restore();
-            drawRaftPlankLines();
-            raftTex.needsUpdate = true;
-        };
+        // 9. Dunkle Kellerwasser-Wellen-Bump-Map (Ölfilm-Reflexion)
+        const watCanvas = document.createElement('canvas');
+        watCanvas.width = 512;
+        watCanvas.height = 512;
+        const wtctx = watCanvas.getContext('2d');
+        wtctx.fillStyle = '#101618';
+        wtctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 240; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            const rx = 18 + Math.random() * 64;
+            const ry = 4 + Math.random() * 14;
+            wtctx.fillStyle = i % 2 === 0 ? 'rgba(60, 82, 90, 0.22)' : 'rgba(4, 8, 10, 0.45)';
+            wtctx.beginPath(); wtctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); wtctx.fill();
+        }
+        this.waterBumpTex = new THREE.CanvasTexture(watCanvas);
+        this.waterBumpTex.wrapS = THREE.RepeatWrapping;
+        this.waterBumpTex.wrapT = THREE.RepeatWrapping;
+        this.waterBumpTex.repeat.set(8, 28);
 
         this.hazardMat = new THREE.MeshStandardMaterial({
             color: 0xcc1808,
@@ -325,10 +507,12 @@ export class FloodedBoilerManager {
 
         this.waterGeo = new THREE.PlaneGeometry(30, 120, 48, 100);
         const waterMat = new THREE.MeshStandardMaterial({
-            color: 0x030507,
-            emissive: 0x020000,
-            roughness: 0.12,
-            metalness: 0.9,
+            color: 0x050a0c,
+            emissive: 0x020405,
+            bumpMap: this.waterBumpTex,
+            bumpScale: 0.045,
+            roughness: 0.14,
+            metalness: 0.88,
             transparent: true,
             opacity: 0.94
         });
@@ -541,6 +725,13 @@ export class FloodedBoilerManager {
             const crossPipe = new THREE.Mesh(crossGeo, this.overheadPipeMat);
             crossPipe.position.set(0, 4.55, z);
             this.group.add(crossPipe);
+            // 3D-Rohrschellen & Flanschringe an den Hauptrohren
+            for (const fx of [-8.5, -3.2, 3.2, 8.5]) {
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.20, 14), this.pipeFlangeMat);
+                collar.rotation.x = Math.PI / 2;
+                collar.position.set(fx, 4.85, z);
+                this.group.add(collar);
+            }
 
             for (const side of [-1, 1]) {
                 const downPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.2, 12), this.overheadPipeMat);
@@ -591,10 +782,12 @@ export class FloodedBoilerManager {
                 }
                 steamGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
                 const steamMat = new THREE.PointsMaterial({
-                    color: 0x99aaaa,
-                    size: 0.22,
+                    map: this.steamSoftTex,
+                    color: 0xbecad0,
+                    size: 0.95,
                     transparent: true,
-                    opacity: 0.25,
+                    opacity: 0.34,
+                    blending: THREE.NormalBlending,
                     depthWrite: false
                 });
                 const steamMesh = new THREE.Points(steamGeo, steamMat);
@@ -606,30 +799,52 @@ export class FloodedBoilerManager {
     }
 
     buildIndustrialBoilersAlongWalls() {
-        const boilerMat = new THREE.MeshStandardMaterial({ color: 0x1c1412, metalness: 0.78, roughness: 0.45 });
-        const grateMat = new THREE.MeshBasicMaterial({ color: 0xaa1100 });
-
         for (let bz = -12; bz >= -102; bz -= 18) {
             for (const side of [-1, 1]) {
                 const bGroup = new THREE.Group();
                 bGroup.position.set(side * 11.8, 0, bz);
 
-                const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 5.0, 20), boilerMat);
+                const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.18, 5.0, 24), this.boilerBodyMat);
                 tank.position.y = 2.5;
                 bGroup.add(tank);
 
-                const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.5, 12), this.overheadPipeMat);
+                // 3D-Stahlspannringe & Kessel-Kuppeldach
+                for (const ry of [0.85, 2.5, 4.15]) {
+                    const band = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.16, 24), this.pipeFlangeMat);
+                    band.position.y = ry;
+                    bGroup.add(band);
+                }
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(2.08, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), this.pipeFlangeMat);
+                dome.position.y = 4.95;
+                dome.scale.set(1, 0.35, 1);
+                bGroup.add(dome);
+
+                const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.8, 14), this.overheadPipeMat);
                 exhaustPipe.position.set(side * -1.2, 4.6, 0);
                 exhaustPipe.rotation.z = side * 0.45;
                 bGroup.add(exhaustPipe);
 
-                const firebox = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.85), grateMat);
-                firebox.position.set(side * -2.12, 1.25, 0);
-                firebox.rotation.y = side * -Math.PI / 2;
-                bGroup.add(firebox);
+                // 3D-Ofentür-Rahmen + glühende Kohle + 5 vertikale Gusseisen-Gitterstäbe!
+                const furnaceGroup = new THREE.Group();
+                furnaceGroup.position.set(side * -2.14, 1.45, 0);
+                furnaceGroup.rotation.y = side * -Math.PI / 2;
 
-                const fLight = new THREE.PointLight(0xcc1100, 1.4, 11);
-                fLight.position.set(side * -2.8, 1.6, 0);
+                const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.12, 0.16), this.pipeFlangeMat);
+                furnaceGroup.add(frameOuter);
+
+                const firebox = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.86), this.emberGrateMat);
+                firebox.position.z = 0.085;
+                furnaceGroup.add(firebox);
+
+                for (let gx = -0.56; gx <= 0.57; gx += 0.28) {
+                    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.90, 8), this.pipeFlangeMat);
+                    bar.position.set(gx, 0, 0.11);
+                    furnaceGroup.add(bar);
+                }
+                bGroup.add(furnaceGroup);
+
+                const fLight = new THREE.PointLight(0xdd2808, 1.6, 12);
+                fLight.position.set(side * -2.9, 1.65, 0);
                 bGroup.add(fLight);
 
                 this.group.add(bGroup);
@@ -653,36 +868,119 @@ export class FloodedBoilerManager {
 
         const doorPanel = new THREE.Mesh(
             new THREE.BoxGeometry(1.3, 2.45, 0.1),
-            new THREE.MeshStandardMaterial({ color: 0x3a2018, metalness: 0.5, roughness: 0.5 })
+            this.boilerBodyMat
         );
         doorPanel.position.set(0.65, 1.225, 0);
         this.entranceDoorHinge.add(doorPanel);
         this.group.add(this.entranceDoorHinge);
     }
 
+    // HOCHDETAILLIERTE 3D-INDUSTRIE-CATWALK-PLATTFORM (Gitterrost, I-Träger, Stützpfeiler, Warnkante & Stahlgeländer!)
     buildCatwalkPlatform(x, y, z, w, d) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, y, d), this.catwalkMat);
-        mesh.position.set(x, y / 2, z);
-        this.group.add(mesh);
+        const pGroup = new THREE.Group();
+        pGroup.position.set(x, 0, z);
 
-        const rim = new THREE.Mesh(
-            new THREE.BoxGeometry(w + 0.08, 0.08, d + 0.08),
-            new THREE.MeshBasicMaterial({ color: 0xaa5500 })
-        );
-        rim.position.set(x, y - 0.04, z);
-        this.group.add(rim);
+        // Haupt-Gitterrost-Deck (dunkler Stahl-Gitterrost oben sauber sichtbar!)
+        const deckH = 0.22;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(w, deckH, d), this.catwalkMat);
+        deck.position.y = y - deckH / 2;
+        pGroup.add(deck);
 
+        // 4 separate schmale Außenkanten-Balken mit abgenutzten Warnstreifen (verdecken NICHT den Boden!)
+        const rimThick = 0.09;
+        const rimH = 0.14;
+        const rimY = y - rimH / 2 - 0.015;
+        const rimFront = new THREE.Mesh(new THREE.BoxGeometry(w + rimThick * 2, rimH, rimThick), this.catwalkTrimMat);
+        rimFront.position.set(0, rimY, d / 2 + rimThick / 2);
+        const rimBack = new THREE.Mesh(new THREE.BoxGeometry(w + rimThick * 2, rimH, rimThick), this.catwalkTrimMat);
+        rimBack.position.set(0, rimY, -d / 2 - rimThick / 2);
+        const rimLeft = new THREE.Mesh(new THREE.BoxGeometry(rimThick, rimH, d), this.catwalkTrimMat);
+        rimLeft.position.set(-w / 2 - rimThick / 2, rimY, 0);
+        const rimRight = new THREE.Mesh(new THREE.BoxGeometry(rimThick, rimH, d), this.catwalkTrimMat);
+        rimRight.position.set(w / 2 + rimThick / 2, rimY, 0);
+        pGroup.add(rimFront, rimBack, rimLeft, rimRight);
+
+        const underFrame = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.18, d - 0.14), this.pipeFlangeMat);
+        underFrame.position.y = y - deckH - 0.09;
+        pGroup.add(underFrame);
+
+        // 4 massive Stahl-Stützpfeiler bis ins dunkle Kellerwasser + Querstreben
+        const legH = y + 0.25;
+        for (const lx of [-w / 2 + 0.35, w / 2 - 0.35]) {
+            for (const lz of [-d / 2 + 0.35, d / 2 - 0.35]) {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, legH, 10), this.pipeFlangeMat);
+                leg.position.set(lx, legH / 2 - 0.25, lz);
+                pGroup.add(leg);
+
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 10), this.overheadPipeMat);
+                collar.position.set(lx, this.waterSurfaceY + 0.06, lz);
+                pGroup.add(collar);
+            }
+        }
+
+        // 3D-Stahlrohr-Geländer an der linken & rechten Seite der Plattform (Vorder-/Rückseite bleibt offen zum Springen!)
+        const railH = 1.02;
+        for (const side of [-1, 1]) {
+            const rx = side * (w / 2 - 0.12);
+            const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, d - 0.24, 8), this.pipeFlangeMat);
+            topBar.rotation.x = Math.PI / 2;
+            topBar.position.set(rx, y + railH, 0);
+            const midBar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, d - 0.24, 8), this.pipeFlangeMat);
+            midBar.rotation.x = Math.PI / 2;
+            midBar.position.set(rx, y + railH * 0.52, 0);
+            pGroup.add(topBar, midBar);
+
+            const numPosts = Math.max(2, Math.round(d / 2.2) + 1);
+            for (let pi = 0; pi < numPosts; pi++) {
+                const pz = -d / 2 + 0.16 + (pi / Math.max(1, numPosts - 1)) * (d - 0.32);
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, railH, 8), this.pipeFlangeMat);
+                post.position.set(rx, y + railH / 2, pz);
+                pGroup.add(post);
+            }
+        }
+
+        this.group.add(pGroup);
         this.physics.addRamp(x - (w / 2 + 0.12), x + (w / 2 + 0.12), z - (d / 2 + 0.12), z + (d / 2 + 0.12), y, y, 'z');
     }
 
+    // HOCHDETAILLIERTE 3D-HOLZKISTE MIT ECKBALKEN, RAHMEN & EISENBESCHLÄGEN (Kein einfacher Würfel!)
     addStaticCrate(x, z, w = 2.3, d = 2.3, topY = 1.10) {
-        const h = 0.75;
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.crateMat);
-        mesh.position.set(x, topY - h / 2, z);
-        this.group.add(mesh);
+        const h = 0.78;
+        const cGroup = new THREE.Group();
+        cGroup.position.set(x, topY - h / 2, z);
 
+        const core = new THREE.Mesh(new THREE.BoxGeometry(w - 0.10, h - 0.08, d - 0.10), this.crateMat);
+        cGroup.add(core);
+
+        // 4 vertikale Eckpfosten + obere/untere Rahmenleisten
+        const postGeo = new THREE.BoxGeometry(0.16, h + 0.02, 0.16);
+        for (const px of [-w / 2 + 0.08, w / 2 - 0.08]) {
+            for (const pz of [-d / 2 + 0.08, d / 2 - 0.08]) {
+                const post = new THREE.Mesh(postGeo, this.logBarkMat);
+                post.position.set(px, 0, pz);
+                cGroup.add(post);
+                // Metall-Eckwinkel oben
+                const corner = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.10, 0.19), this.pipeFlangeMat);
+                corner.position.set(px, h / 2 - 0.03, pz);
+                cGroup.add(corner);
+            }
+        }
+        for (const py of [-h / 2 + 0.07, h / 2 - 0.07]) {
+            for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) {
+                const barX = new THREE.Mesh(new THREE.BoxGeometry(w, 0.11, 0.10), this.logBarkMat);
+                barX.position.set(0, py, sz);
+                cGroup.add(barX);
+            }
+            for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) {
+                const barZ = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, d), this.logBarkMat);
+                barZ.position.set(sx, py, 0);
+                cGroup.add(barZ);
+            }
+        }
+
+        this.group.add(cGroup);
         this.physics.addRamp(x - (w / 2 + 0.16), x + (w / 2 + 0.16), z - (d / 2 + 0.16), z + (d / 2 + 0.16), topY, topY, 'z');
-        this.staticCrates.push({ mesh, baseY: topY - h / 2, phase: Math.random() * Math.PI * 2 });
+        this.staticCrates.push({ mesh: cGroup, baseY: topY - h / 2, phase: Math.random() * Math.PI * 2 });
     }
 
     // ECHTER 3D-HOLZSTAMM MIT BAUMRINDE, ASTSTUMPFEN & JAHRESRINGEN!
@@ -743,18 +1041,38 @@ export class FloodedBoilerManager {
         const raftGroup = new THREE.Group();
         raftGroup.position.set(baseX, topY - 0.35, baseZ);
 
-        for (const bx of [-0.65, 0.65]) {
-            for (const bz of [-0.65, 0.65]) {
-                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.2, 14), this.barrelMat);
+        for (const bx of [-0.68, 0.68]) {
+            for (const bz of [-0.68, 0.68]) {
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.22, 18), this.barrelMat);
                 barrel.rotation.z = Math.PI / 2;
-                barrel.position.set(bx, -0.05, bz);
+                barrel.position.set(bx, -0.06, bz);
                 raftGroup.add(barrel);
+                // 3D-Spannringe um jedes Ölfass
+                for (const hx of [-0.36, 0.36]) {
+                    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.425, 0.024, 6, 18), this.pipeFlangeMat);
+                    hoop.rotation.y = Math.PI / 2;
+                    hoop.position.set(bx + hx, -0.06, bz);
+                    raftGroup.add(hoop);
+                }
             }
         }
 
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), this.plankMat);
-        deck.position.set(0, 0.28, 0);
-        raftGroup.add(deck);
+        // Querbalken unter dem Planken-Deck
+        for (const qx of [-w * 0.34, w * 0.34]) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, d - 0.12), this.logBarkMat);
+            beam.position.set(qx, 0.18, 0);
+            raftGroup.add(beam);
+        }
+
+        // 7 einzelne 3D-Holzplanken mit echten Fugen statt einer einzigen flachen Box!
+        const numPlanks = 7;
+        const plankD = (d - 0.18) / numPlanks;
+        for (let pi = 0; pi < numPlanks; pi++) {
+            const pz = -d / 2 + 0.09 + (pi + 0.5) * plankD;
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(w, 0.11, plankD - 0.04), this.plankMat);
+            plank.position.set(0, 0.295, pz);
+            raftGroup.add(plank);
+        }
 
         this.group.add(raftGroup);
 
@@ -781,112 +1099,209 @@ export class FloodedBoilerManager {
         });
     }
 
-    // HOCHDETAILLIERTES 3D-INDUSTRIE-DRUCKVENTIL (Mit Standrohr, Flanschen, Messing-Getriebe, Manometer, Achse & 6 Speichen!)
+    // HOCHDETAILLIERTES, VERWITTERTES 3D-INDUSTRIE-DRUCKVENTIL (Abgeblätterter Lack, Skalen-Manometer, Flansch-Schrauben!)
     addPressureValve(x, platformY, z, index) {
         const valveAssembly = new THREE.Group();
         valveAssembly.position.set(x, platformY, z);
 
-        const brassMat = new THREE.MeshStandardMaterial({ color: 0xb58938, metalness: 0.85, roughness: 0.28 });
-        const steelMat = new THREE.MeshStandardMaterial({ color: 0x777d84, metalness: 0.9, roughness: 0.25 });
+        // Prozedurale abgeblätterte rote Rost-Lack-Textur für das Handrad (kein glattes Plastik-Rot!)
+        if (!this.valveWheelTex) {
+            const vc = document.createElement('canvas');
+            vc.width = 256; vc.height = 256;
+            const vctx = vc.getContext('2d');
+            vctx.fillStyle = '#7d1c12';
+            vctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 420; i++) {
+                vctx.fillStyle = i % 3 === 0 ? 'rgba(32, 18, 12, 0.55)' : (i % 2 === 0 ? 'rgba(130, 46, 16, 0.42)' : 'rgba(180, 52, 34, 0.25)');
+                vctx.fillRect(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 18, 4 + Math.random() * 14);
+            }
+            this.valveWheelTex = new THREE.CanvasTexture(vc);
+            this.valveWheelTex.colorSpace = THREE.SRGBColorSpace;
+        }
+
+        // Prozedurales Industrie-Manometer-Zifferblatt (Skala, Zahlen, roter Gefahrenbereich, Glas-Patina!)
+        if (!this.gaugeDialTex) {
+            const gc = document.createElement('canvas');
+            gc.width = 256; gc.height = 256;
+            const gctx = gc.getContext('2d');
+            const bg = gctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+            bg.addColorStop(0, '#cfc4a8');
+            bg.addColorStop(0.75, '#9d9074');
+            bg.addColorStop(1, '#4b402f');
+            gctx.fillStyle = bg;
+            gctx.fillRect(0, 0, 256, 256);
+
+            // Roter Überdruck-Sektor
+            gctx.strokeStyle = '#9e1910';
+            gctx.lineWidth = 14;
+            gctx.beginPath();
+            gctx.arc(128, 128, 92, -0.35, 0.72);
+            gctx.stroke();
+
+            // Skalenstriche
+            for (let t = 0; t <= 20; t++) {
+                const ang = Math.PI * 0.75 + (t / 20) * Math.PI * 1.5;
+                const major = t % 5 === 0;
+                const r1 = major ? 74 : 84;
+                const r2 = 104;
+                gctx.strokeStyle = t >= 15 ? '#8c140c' : '#1b1712';
+                gctx.lineWidth = major ? 4 : 2;
+                gctx.beginPath();
+                gctx.moveTo(128 + Math.cos(ang) * r1, 128 + Math.sin(ang) * r1);
+                gctx.lineTo(128 + Math.cos(ang) * r2, 128 + Math.sin(ang) * r2);
+                gctx.stroke();
+            }
+            gctx.fillStyle = '#1b1712';
+            gctx.font = 'bold 20px Courier New, monospace';
+            gctx.textAlign = 'center';
+            gctx.fillText('BAR', 128, 184);
+            gctx.font = 'bold 14px Courier New, monospace';
+            gctx.fillText('DRUCK', 128, 88);
+
+            // Schmutz & Glassprung
+            gctx.strokeStyle = 'rgba(20, 15, 10, 0.45)';
+            gctx.lineWidth = 2;
+            gctx.beginPath();
+            gctx.moveTo(58, 42); gctx.lineTo(148, 118); gctx.lineTo(192, 178);
+            gctx.stroke();
+
+            this.gaugeDialTex = new THREE.CanvasTexture(gc);
+            this.gaugeDialTex.colorSpace = THREE.SRGBColorSpace;
+        }
+
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0x7c5c26, bumpMap: this.valveWheelTex, bumpScale: 0.015, metalness: 0.78, roughness: 0.44 });
+        const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, bumpMap: this.valveWheelTex, bumpScale: 0.015, metalness: 0.84, roughness: 0.42 });
         const wheelPaintMat = new THREE.MeshStandardMaterial({
-            color: 0xd91e11,
-            emissive: 0x3a0500,
-            metalness: 0.55,
-            roughness: 0.35
+            map: this.valveWheelTex,
+            bumpMap: this.valveWheelTex,
+            bumpScale: 0.028,
+            color: 0xcc3322,
+            emissive: 0x1e0400,
+            metalness: 0.32,
+            roughness: 0.62
         });
 
-        // 1. Boden-Flanschplatte mit 4 Schrauben
-        const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.08, 16), this.pipeFlangeMat);
+        // 1. Schwere Boden-Flanschplatte mit 6 sichtbaren Sechskant-Schrauben
+        const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.08, 20), this.pipeFlangeMat);
         basePlate.position.y = 0.04;
         valveAssembly.add(basePlate);
+        for (let b = 0; b < 6; b++) {
+            const ang = (b / 6) * Math.PI * 2;
+            const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 6), darkSteelMat);
+            bolt.position.set(Math.cos(ang) * 0.27, 0.095, Math.sin(ang) * 0.27);
+            valveAssembly.add(bolt);
+        }
 
-        // 2. Dickes vertikales Dampf-Standrohr + Mittel-Flanschringe
-        const standPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.35, 18), this.overheadPipeMat);
+        // 2. Vertikales Dampf-Standrohr + 2 verschraubte Flanschringe
+        const standPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 1.32, 20), this.overheadPipeMat);
         standPipe.position.y = 0.68;
         valveAssembly.add(standPipe);
 
-        for (const fy of [0.45, 0.95]) {
-            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.07, 16), this.pipeFlangeMat);
+        for (const fy of [0.42, 0.94]) {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.08, 18), this.pipeFlangeMat);
             ring.position.y = fy;
             valveAssembly.add(ring);
+            for (let b = 0; b < 6; b++) {
+                const ang = (b / 6) * Math.PI * 2;
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.11, 6), darkSteelMat);
+                bolt.position.set(Math.cos(ang) * 0.175, fy, Math.sin(ang) * 0.175);
+                valveAssembly.add(bolt);
+            }
         }
 
-        // 3. Schweres Messing-Ventilgehäuse (T-Stück) oben auf dem Standrohr
-        const valveBody = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), brassMat);
+        // 3. Gusseisernes T-Stück-Ventilgehäuse + Seitenabgang + Überdruckkappe
+        const valveBody = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.42, 18), this.pipeFlangeMat);
+        valveBody.rotation.z = Math.PI / 2;
         valveBody.position.set(0, 1.32, 0);
         valveAssembly.add(valveBody);
 
-        const sidePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.55, 14), this.overheadPipeMat);
-        sidePipe.rotation.z = Math.PI / 2;
-        sidePipe.position.set(-0.28, 1.05, 0);
-        valveAssembly.add(sidePipe);
+        const topBonnet = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.20, 14), brassMat);
+        topBonnet.position.set(0, 1.54, 0);
+        valveAssembly.add(topBonnet);
 
-        // 4. Detailliertes Druck-Manometer (Anzeigeuhr) seitlich am Ventil!
-        const gaugeStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 8), brassMat);
+        const sidePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 16), this.overheadPipeMat);
+        sidePipe.rotation.z = Math.PI / 2;
+        sidePipe.position.set(-0.34, 1.32, 0);
+        const sideFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 16), this.pipeFlangeMat);
+        sideFlange.rotation.z = Math.PI / 2;
+        sideFlange.position.set(-0.62, 1.32, 0);
+        valveAssembly.add(sidePipe, sideFlange);
+
+        // 4. Detailliertes Industrie-Manometer mit Skalen-Textur, Messing-Lünette & roter Nadel
+        const gaugeStem = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8), brassMat);
         gaugeStem.rotation.z = -Math.PI / 4;
-        gaugeStem.position.set(0.18, 1.48, 0);
+        gaugeStem.position.set(0.19, 1.50, 0);
         valveAssembly.add(gaugeStem);
 
-        const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), brassMat);
+        const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 20), brassMat);
         gaugeCase.rotation.x = Math.PI / 2;
-        gaugeCase.position.set(0.28, 1.58, 0);
+        gaugeCase.position.set(0.30, 1.61, 0);
         valveAssembly.add(gaugeCase);
 
+        const gaugeBezel = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.018, 10, 24), darkSteelMat);
+        gaugeBezel.position.set(0.30, 1.61, 0.036);
+        valveAssembly.add(gaugeBezel);
+
         const gaugeFace = new THREE.Mesh(
-            new THREE.CircleGeometry(0.11, 18),
-            new THREE.MeshBasicMaterial({ color: 0xf5f0e1 })
+            new THREE.CircleGeometry(0.122, 22),
+            new THREE.MeshStandardMaterial({ map: this.gaugeDialTex, roughness: 0.45, metalness: 0.1 })
         );
-        gaugeFace.position.set(0.28, 1.58, 0.028);
+        gaugeFace.position.set(0.30, 1.61, 0.037);
         valveAssembly.add(gaugeFace);
 
         const gaugeNeedle = new THREE.Mesh(
-            new THREE.BoxGeometry(0.012, 0.08, 0.01),
-            new THREE.MeshBasicMaterial({ color: 0xcc0000 })
+            new THREE.BoxGeometry(0.014, 0.088, 0.01),
+            new THREE.MeshStandardMaterial({ color: 0x1a0806, roughness: 0.4 })
         );
-        gaugeNeedle.position.set(0.29, 1.60, 0.032);
-        gaugeNeedle.rotation.z = -0.6;
+        gaugeNeedle.position.set(0.32, 1.63, 0.042);
+        gaugeNeedle.rotation.z = -0.75;
         valveAssembly.add(gaugeNeedle);
 
-        // 5. Horizontale Stahl-Drehachse vom Ventilgehäuse nach vorne in das Handrad!
-        const stemCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.16, 14), brassMat);
+        // 5. Stopfbuchse & Stahl-Gewindespindel nach vorne ins Handrad
+        const stemCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.18, 8), brassMat);
         stemCollar.rotation.x = Math.PI / 2;
         stemCollar.position.set(0, 1.32, 0.16);
         valveAssembly.add(stemCollar);
 
-        const spindleShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.30, 14), steelMat);
+        const spindleShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.30, 14), darkSteelMat);
         spindleShaft.rotation.x = Math.PI / 2;
-        spindleShaft.position.set(0, 1.32, 0.26);
+        spindleShaft.position.set(0, 1.32, 0.28);
         valveAssembly.add(spindleShaft);
 
-        // 6. DREHBARES HANDRAD MIT RADNABE, 6 SPEICHEN, AUSSENRING & DREHGRIFF!
+        // 6. VERWITTERTES GUSSEISEN-HANDRAD MIT 6 SPEICHEN, GRIFFRIPPEN & SECHSKANTMUTTER
         const wheelGroup = new THREE.Group();
-        wheelGroup.position.set(0, 1.32, 0.36);
+        wheelGroup.position.set(0, 1.32, 0.38);
 
-        const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.052, 16, 32), wheelPaintMat);
+        const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.044, 16, 36), wheelPaintMat);
         wheelGroup.add(wheelRim);
 
-        const centerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.09, 16), wheelPaintMat);
+        // Kleine gusseiserne Griff-Noppen rund um den Handrad-Ring
+        for (let g = 0; g < 12; g++) {
+            const ang = (g / 12) * Math.PI * 2;
+            const grip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), wheelPaintMat);
+            grip.position.set(Math.cos(ang) * 0.425, Math.sin(ang) * 0.425, 0);
+            wheelGroup.add(grip);
+        }
+
+        const centerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.09, 16), wheelPaintMat);
         centerHub.rotation.x = Math.PI / 2;
         wheelGroup.add(centerHub);
 
-        const centerNut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 6), steelMat);
+        const centerNut = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.13, 6), darkSteelMat);
         centerNut.rotation.x = Math.PI / 2;
         wheelGroup.add(centerNut);
 
-        // 6 Speichen verbinden die Nabe mit dem Außenring
         for (let s = 0; s < 3; s++) {
-            const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.82, 10), wheelPaintMat);
+            const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.78, 10), wheelPaintMat);
             spoke.rotation.z = (s / 3) * Math.PI;
             wheelGroup.add(spoke);
         }
 
-        // Hervorstehender Drehknauf am Rand des Rades
-        const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.16, 12), steelMat);
+        const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.15, 12), darkSteelMat);
         handleKnob.rotation.x = Math.PI / 2;
-        handleKnob.position.set(0, 0.42, 0.08);
+        handleKnob.position.set(0, 0.40, 0.08);
         wheelGroup.add(handleKnob);
 
-        // Unsichtbare Hitbox-Scheibe über das gesamte Ventilrad, damit man es überall bequem anklicken kann!
         const hitDisc = new THREE.Mesh(
             new THREE.CylinderGeometry(0.48, 0.48, 0.18, 16),
             new THREE.MeshBasicMaterial({ visible: false })
@@ -897,7 +1312,7 @@ export class FloodedBoilerManager {
         valveAssembly.add(wheelGroup);
         this.group.add(valveAssembly);
 
-        const light = new THREE.PointLight(0xffaa00, 2.2, 12);
+        const light = new THREE.PointLight(0xff9933, 2.0, 12);
         light.position.set(x, platformY + 2.4, z);
         this.group.add(light);
 
@@ -934,7 +1349,7 @@ export class FloodedBoilerManager {
         this.exitDoorHinge.position.set(-0.85, 0, 0.06);
         const doorMesh = new THREE.Mesh(
             new THREE.BoxGeometry(1.7, 2.7, 0.12),
-            new THREE.MeshStandardMaterial({ color: 0x551a12, roughness: 0.5 })
+            this.boilerBodyMat
         );
         doorMesh.position.set(0.85, 1.35, 0);
         this.exitDoorHinge.add(doorMesh);

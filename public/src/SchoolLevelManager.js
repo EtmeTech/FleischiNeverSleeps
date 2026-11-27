@@ -717,25 +717,67 @@ export class SchoolLevelManager {
             const mGroup = entity.group;
             mGroup.position.copy(route.waypoints[0]);
 
-            const torchBody = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.04, 0.035, 0.28, 12),
-                new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8 })
-            );
+            // Fleischi hält die 3D-Taschenlampe wirklich fest in der rechten Hand!
+            entity.holdFlashlight = true;
+            const handGroup = entity.rightArm && entity.rightArm.userData ? entity.rightArm.userData.handGroup : null;
+
+            const torchGroup = new THREE.Group();
+            if (handGroup) {
+                // In handGroup zeigt lokales -Y bei ausgestrecktem Arm (-1.57 rad) exakt nach vorne (+Z)!
+                // Rotation um +PI/2 um X richtet torchGroup-Z genau entlang World +Z aus!
+                torchGroup.position.set(0.0, -0.09, 0.055);
+                torchGroup.rotation.set(Math.PI / 2, 0, 0);
+                handGroup.add(torchGroup);
+            } else {
+                torchGroup.position.set(0.32, 1.55, 0.55);
+                mGroup.add(torchGroup);
+            }
+
+            const metalDarkMat = new THREE.MeshStandardMaterial({ color: 0x1c1e22, metalness: 0.85, roughness: 0.32 });
+            const metalTrimMat = new THREE.MeshStandardMaterial({ color: 0x565c66, metalness: 0.9, roughness: 0.25 });
+
+            // Geriffelter Taschenlampen-Griff (sitzt direkt in der Faust!)
+            const torchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.033, 0.28, 14), metalDarkMat);
             torchBody.rotation.x = Math.PI / 2;
-            torchBody.position.set(0.28, 1.55, 0.35);
-            mGroup.add(torchBody);
+            torchBody.position.set(0, 0, 0.02);
+            torchGroup.add(torchBody);
 
+            // Endkappe & Einschaltknopf
+            const tailCap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.036, 0.04, 12), metalTrimMat);
+            tailCap.rotation.x = Math.PI / 2;
+            tailCap.position.set(0, 0, -0.13);
+            const switchBtn = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.016, 0.035), new THREE.MeshStandardMaterial({ color: 0xcc2211, roughness: 0.4 }));
+            switchBtn.position.set(0, 0.038, 0.06);
+            torchGroup.add(tailCap, switchBtn);
+
+            // Ausgestellter Lampenkopf + leuchtende Glaslinse
+            const torchHead = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.038, 0.11, 16), metalTrimMat);
+            torchHead.rotation.x = Math.PI / 2;
+            torchHead.position.set(0, 0, 0.20);
+            torchGroup.add(torchHead);
+
+            const lensMesh = new THREE.Mesh(
+                new THREE.CircleGeometry(0.055, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffffdd })
+            );
+            lensMesh.position.set(0, 0, 0.258);
+            torchGroup.add(lensMesh);
+
+            // Volumetrischer Lichtkegel + SpotLight direkt aus der Lampenlinse in der Hand!
             const beamCone = new THREE.Mesh(coneGeo, coneMat);
-            beamCone.position.set(0.28, 1.55, 0.45);
-            mGroup.add(beamCone);
+            beamCone.position.set(0, 0, 0.26);
+            torchGroup.add(beamCone);
 
-            const spotLight = new THREE.SpotLight(0xfff0aa, 4.5, 11.0, Math.PI / 6, 0.4, 1.0);
-            spotLight.position.set(0.28, 1.55, 0.45);
+            const spotLight = new THREE.SpotLight(0xfff0aa, 5.0, 12.0, Math.PI / 6, 0.4, 1.0);
+            spotLight.position.set(0, 0, 0.26);
             const targetObj = new THREE.Object3D();
-            targetObj.position.set(0.28, 1.2, 7.5);
-            mGroup.add(targetObj);
+            targetObj.position.set(0, -0.35, 7.5);
+            torchGroup.add(targetObj);
             spotLight.target = targetObj;
-            mGroup.add(spotLight);
+            torchGroup.add(spotLight);
+
+            // Initiale Hand-Pose direkt vor dem ersten Frame setzen
+            entity.animate(0.016, false, false);
 
             this.group.add(mGroup);
             this.patrolGuards.push({
